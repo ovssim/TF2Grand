@@ -325,6 +325,18 @@
     "spell": "",
     "sheen": "Agonizing Emerald"
   },
+  { "name": "Green Energy Necroprancer", "rarity": "mythical", "price": 1063.12, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Scorching Flames Tavish Degroot Experience", "rarity": "mythical", "price": 444.15, "image": "images/items/webp", "paint": "#32CD32", "spell": "", "sheen": "" },
+  { "name": "Floral Growth Patriot Peak", "rarity": "mythical", "price": 359.10, "image": "images/items/webp", "paint": "#E6E6E6", "spell": "", "sheen": "" },
+  { "name": "Stellar Orbit Shadow of Doubt", "rarity": "mythical", "price": 413.44, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Solar Singed Coldfront Commander", "rarity": "mythical", "price": 350.41, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Haunted Forever! More Gun Marshal", "rarity": "mythical", "price": 113.88, "image": "images/items/webp", "paint": "#51384A", "spell": "", "sheen": "" },
+  { "name": "Gentle Manne's Service Medal", "rarity": "legendary", "price": 42.54, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Holy Grail Taunt: Kazotsky Kick", "rarity": "mythical", "price": 46.16, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Lost Signal Taunt: Commending Clap", "rarity": "mythical", "price": 149.91, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Burning Sensation Taunt: Conga", "rarity": "mythical", "price": 139.99, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Magical Spirit Taunt: Square Dance", "rarity": "mythical", "price": 124.99, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Strange Horseless Headless Horsemann's Head", "rarity": "strange", "price": 1000, "image": "images/items/webp", "paint": "", "spell": "", "sheen": "" },
   {
     "name": "Strange Professional Killstreak Australium Sticky Bomb Launcher",
     "rarity": "strange",
