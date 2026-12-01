@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id);
-const games=[['coinflip','◉','Coinflip','#D9AD58'],['upgrader','↗','Upgrader','#D75D65'],['blackjack','♠','Blackjack','#4DA77C'],['casebattle','▣','Case Battles','#9875D5'],['champion','⚔','Champion','#D98547'],['roulette','♛','Roulette','#BB4657'],['jackpot','✦','Jackpot','#DAB968'],['mines','◆','Mines','#4DA9A8'],['tower','▥','Tower','#648FD7'],['mvm','⚙','Mann vs. Machine','#8796A6'],['itemwheel','◈','Item Wheel','#ba9b66']];
+const games=[['coinflip','◉','Coinflip','#D9AD58'],['upgrader','↗','Upgrader','#D75D65'],['blackjack','♠','Blackjack','#4DA77C'],['casebattle','▣','Case Battles','#9875D5'],['champion','⚔','Champion','#D98547'],['roulette','♛','Roulette','#BB4657'],['jackpot','✦','Jackpot','#DAB968'],['mines','◆','Mines','#4DA9A8'],['tower','▥','Tower','#648FD7'],['mvm','⚙','Mann vs. Machine','#8796A6'],['itemwheel','𓏵','X-Roulette','#32CD32']];
 const root=document.documentElement;
 const main=$('top'); if(!main)return;
 const profile=document.createElement('section');profile.id='grand-profile';profile.className='feature-section grand-profile';profile.innerHTML='<div class="section-heading"><div><div class="eyebrow">WORMYARD / YOUR ACCOUNT</div><h2>YOUR INVENTORY & REWARDS</h2><p>Backpack, Pure storage and level rewards in one place.</p></div></div><div class="grand-profile-tabs" role="tablist" aria-label="Inventory and rewards"><button type="button" data-profile="inventory-section" role="tab">Backpack</button><button type="button" data-profile="pure-currency-section" role="tab">Pure</button><button type="button" data-profile="rewards-section" role="tab">Rewards</button></div><div class="grand-profile-content"></div>';
