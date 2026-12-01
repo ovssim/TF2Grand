@@ -734,12 +734,12 @@
   "price": 53.85,
   "image": "images/cases/81666E01-1FC3-4F4A-83EC-7518542DACCF.png",
   "items": [
-    {  "name": "Strange Cloak and Dagger",  "rarity": "strange",  "price": 0.91,  "weight": 40000, "image":  "images/items/IMG_1026.webp", "paint": "" },
+    {  "name": "Strange Cloak and Dagger",  "rarity": "strange",  "price": 0.91,  "weight": 40000, "image":  "images/items/IMG_0740.webp", "paint": "" },
     {  "name": "'‬Ｖ Ｉ Ｎ Ｄ Ｉ Ｃ Ｔ Ｉ Ｏ Ｎ'",  "rarity": "strange",  "price": 16.53,  "weight": 14000, "image":  "images/items/kunai.png", "sheen": "Hot Rod" },
     {  "name": "'shooting ster'",  "rarity": "strange",  "price": 20.73,  "weight": 7000, "image":  "images/items/IMG_1023.png", "sheen": "Mean Green" },
-    {  "name": "'Harbillicus'",  "rarity": "strange",  "price": 27.51,  "weight": 14000, "image":  "images/items/IMG_1027.webp", "sheen": "Mandarin" },
+    {  "name": "'Harbillicus'",  "rarity": "strange",  "price": 27.51,  "weight": 14000, "image":  "images/items/IMG_0739.webp", "sheen": "Mandarin" },
     {  "name": "'Goose-A-Cheeker'",  "rarity": "strange",  "price": 56.20,  "weight": 8000, "image":  "images/items/IMG_1024.png", "sheen": "Villainous Violet" },
-    {  "name": "Miami Nights Slo-Poke",  "rarity": "mythical",  "price": 70.46,  "weight": 8000, "image":  "images/items/IMG_1028.webp", "paint": "" },
+    {  "name": "Miami Nights Slo-Poke",  "rarity": "mythical",  "price": 70.46,  "weight": 8000, "image":  "images/items/IMG_0738.webp", "paint": "" },
     {  "name": "Strange Professional Killstreak Australium Rocket Launcher",  "rarity": "strange",  "price": 185.11,  "weight": 4000, "image":  "images/items/IMG_1025.png", "sheen": "Deadly Daffodil" },
     {  "name": "'I Love Upward'",  "rarity": "mythical",  "price": 1255.55,  "weight": 2000, "image":  "images/items/IMG_1029.webp", "paint": "#E6E6E6", "spell": "Spectral Spectrum" },
     {  "name": "'Vancouver Housing'",  "rarity": "strange",  "price": 494.74,  "weight": 3000, "image":  "images/items/IMG_1030.webp", "sheen": "Villainous Violet" }
