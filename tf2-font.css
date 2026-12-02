@@ -1,0 +1,29 @@
+/* TF2GRAND — sitewide TF2 Build typography. Load last. */
+@font-face {
+  font-family: 'Grand TF2 Build';
+  src: local('TF2 Build'),
+       url('./fonts/tf2build.ttf') format('truetype'),
+       url('https://cdn.jsdelivr.net/gh/jakadak/TF2-extended-fonts@master/fonts/TF2build.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+/* Keep the TF2 font regardless of the dashboard font setting. */
+html:root, html:root[data-grand-font] {
+  --font-display: 'Grand TF2 Build', Impact, 'Arial Narrow', sans-serif;
+  --font-ui: 'Grand TF2 Build', Impact, 'Arial Narrow', sans-serif;
+  --grand-type: var(--font-ui);
+}
+html:root body,
+html:root body * {
+  font-family: var(--font-ui) !important;
+}
+/* Preserve monospace diagnostic text and use system fallback for symbols. */
+html:root body :is(pre, code, kbd, samp),
+html:root body :is(pre, code, kbd, samp) * {
+  font-family: ui-monospace, monospace !important;
+}
+html:root body :is(.tile-art, .mode-tab-symbol, .bj-suit, .grand-sidebar a > span) {
+  font-family: system-ui, sans-serif !important;
+}
+/* No size, spacing, layout, animation or game-state changes. */
