@@ -1,9 +1,7 @@
-# TF2GRAND — Scarlet & Black Full Expansion
+# TF2GRAND — colorcode reference
 
 
-TF2GRAND — ITEM CUSTOMIZATION REFERENCE
-
-SINGLE-COLOR PAINTS (22)
+SINGLE-COLOR PAINTS
 
 A Color Similar to Slate — #2F4F4F
 A Deep Commitment to Purple — #7D4071
@@ -30,7 +28,7 @@ Zepheniah’s Greed — #424F3B
 
 ========================================
 
-TEAM-COLORED PAINTS (7)
+TEAM-COLORED 
 
 An Air of Debonair
 RED: #654740
@@ -62,7 +60,7 @@ BLU: #839FA3
 
 ========================================
 
-KILLSTREAK SHEENS (7)
+KILLSTREAK SHEENS
 
 Team Shine
 Villainous Violet
@@ -74,7 +72,7 @@ Agonizing Emerald
 
 ========================================
 
-HALLOWEEN PAINT SPELLS (5)
+HALLOWEEN PAINT SPELLS
 
 Chromatic Corruption
 Die Job
@@ -84,7 +82,7 @@ Putrescent Pigmentation
 
 ========================================
 
-HALLOWEEN FOOTPRINT SPELLS (6)
+HALLOWEEN FOOTPRINT SPELLS
 
 Headless Horseshoes
 Gangreen Footprints
@@ -95,7 +93,7 @@ Bruised Purple Footprints
 
 ========================================
 
-OTHER HALLOWEEN SPELLS (4)
+OTHER HALLOWEEN SPELLS
 
 Halloween Fire
 Exorcism
@@ -114,13 +112,12 @@ CASES.JSON ITEM TEMPLATE
 
 ========================================
 
-EXAMPLE PROPERTIES
-
+EXAMPLE 
 “paint”: “#FF69B4”
 “sheen”: “Villainous Violet”
 “spell”: “Chromatic Corruption”
 
-Leave unused properties empty or omit them entirely.
+Leave unused properties empty or have them as 0
 
 
 
