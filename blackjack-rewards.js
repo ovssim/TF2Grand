@@ -1,7 +1,3 @@
-/* ====================================================================
-   TF2GRAND — Blackjack + Reward Pathway expansion
-   Browser-local virtual items only. Uses script.js globals and case pools.
-   ==================================================================== */
 'use strict';
 
 const AQUATIC_BOTS = Object.freeze([
@@ -192,15 +188,15 @@ function rewardBonusCoins(level) {
   return level<=60?fromCents(4*cents(2*(.13+.065*Math.sqrt(level)))):fromCents(cents(25+2*(level-60)+.008*(level-60)**2));
 }
 function rewardRankTitle(level) {
-  if(level<20)return 'FRESH RECRUIT';
-  if(level<40)return 'SUPPLY RUNNER';
-  if(level<60)return 'VAULT BREAKER';
-  if(level<80)return 'RELIC HUNTER';
-  if(level<100)return 'MASTER UNBOXER';
-  if(level<200)return 'DEPOT LEGEND';
-  if(level<300)return 'MANN CO. VETERAN';
-  if(level<400)return 'AUSTRALIUM ELITE';
-  if(level<500)return 'WORMYARD TITAN';
+  if(level<20)return 'NEW HIRE';
+  if(level<40)return 'FRESH STARTER';
+  if(level<60)return 'WALLET BREAKER';
+  if(level<80)return 'GOLD GOLD GOLD';
+  if(level<100)return 'CASE GRINDER';
+  if(level<200)return 'JUNKIE';
+  if(level<300)return 'VETERAN';
+  if(level<400)return 'ELITE';
+  if(level<500)return 'WORMYARD DEGENERATE';
   return 'GRAND LEGEND';
 }
 function renderRewardPath(){
@@ -239,7 +235,7 @@ function renderRewardPath(){
   });
   $('reward-milestones').replaceChildren(frag);
 }
-// Shared visible reel for reward cases and timed coin cases.
+
 let rewardReelBusy=false;
 async function showRewardReel(options,winningIndex,heading){
   const old=document.getElementById('grand-reward-reel');old?.remove();
@@ -293,19 +289,19 @@ async function claimReward(level){
   rewardReelBusy=false;renderRewardPath();
 }
 
-/* ---------- Rakeback and free coin case ---------- */
+
 const RAKEBACK_STORAGE_KEY='tf2grand_rakeback_v1';
 const FREE_CASE_STORAGE_KEY='tf2grand_free_case_v1';
 const RAKEBACK_UNITS_PER_COIN=100000;
-const FREE_CASE_COOLDOWN_MS=15*60*1000;
+const FREE_CASE_COOLDOWN_MS=10*60*1000;
 const Rakeback={pendingUnits:Math.max(0,Math.floor(Number(safeJSON(RAKEBACK_STORAGE_KEY,{}).pendingUnits)||0))};
 const FreeCoinsCase={nextAt:Math.max(0,Number(safeJSON(FREE_CASE_STORAGE_KEY,{}).nextAt)||0),opening:false};
-// User's weights add to 101%; treating them as relative weights gives valid odds.
-const FREE_CASE_WEIGHTS=[{coins:1,weight:73},{coins:10,weight:20},{coins:50,weight:4},{coins:100,weight:2},{coins:200,weight:1},{coins:500,weight:.5},{coins:750,weight:.3},{coins:1000,weight:.2}];
+
+const FREE_CASE_WEIGHTS=[{coins:5,weight:73},{coins:15,weight:20},{coins:50,weight:4},{coins:100,weight:2},{coins:200,weight:1},{coins:500,weight:.5},{coins:750,weight:.3},{coins:1000,weight:.2}];
 function accrueRakeback(wagerValue){
   const amount=Number(wagerValue);
   if(!Number.isFinite(amount)||amount<=0)return;
-  // 0.1% of wager value, retained to 1/100,000 coin rather than rounding to cents.
+
   Rakeback.pendingUnits+=Math.max(0,Math.round(amount*100));
   localStorage.setItem(RAKEBACK_STORAGE_KEY,JSON.stringify(Rakeback));
   updateBonusPanels();
@@ -332,7 +328,7 @@ async function openFreeCoinsCase(){
   if(typeof CaseBattle!=='undefined'&&CaseBattle.running || Upgrader.upgrading || isFlipping || isSpinning || Blackjack.running || typeof Champion!=='undefined'&&Champion.battleRunning)return siteAlert('Finish the active game before opening your free coin case.');
   FreeCoinsCase.opening=true;
   const prize=chooseFreeCaseAmount();
-  // Commit cooldown and reward immediately so a refresh cannot grant a second roll.
+
   FreeCoinsCase.nextAt=Date.now()+FREE_CASE_COOLDOWN_MS;
   localStorage.setItem(FREE_CASE_STORAGE_KEY,JSON.stringify({nextAt:FreeCoinsCase.nextAt}));
   coins=fromCents(cents(coins)+cents(prize));
@@ -371,7 +367,7 @@ function setupBonusPanels(){
   updateBonusPanels();setInterval(updateBonusPanels,1000);
 }
 
-/* ---------- Blackjack table with refundable reload-safe stake ---------- */
+
 const BLACKJACK_ESCROW_KEY='tf2grand_blackjack_escrow_v1';
 const Blackjack={
   running:false,selectedUids:[],wagerItems:[],wagerCoins:0,
@@ -491,7 +487,7 @@ async function blackjackDeal(){
   inventory=inventory.filter(item=>!ids.has(item.uid));
   saveInventory();updateCoins();refreshEconomy();
   Blackjack.shoe=createBlackjackShoe();Blackjack.playerHand=[];Blackjack.dealerHand=[];Blackjack.hideDealer=true;
-  // Animated, turn-by-turn dealing and dealer play; prevents double-actions.
+
   const delay=(ms)=>new Promise(resolve=>setTimeout(resolve,window.matchMedia('(prefers-reduced-motion: reduce)').matches?25:ms));
   blackjackRenderHands();renderBlackjackSelection();blackjackSetStatus('DEALING THE OPENING HAND...');
   for(const side of ['player','dealer','player','dealer']){
@@ -561,7 +557,7 @@ function blackjackFinish(result,headline,natural=false){
     }
   }
   if(result==='win')recordWin('Blackjack',{prizeItems:reward?.items||[],prizeCoins:profit+(reward?.coins||0)});
-  // Persist a finished round before clearing escrow, so refresh does not refund it twice.
+
   saveInventory();updateCoins();
   localStorage.removeItem(BLACKJACK_ESCROW_KEY);
   const wagerValue=fromCents(cents(Blackjack.wagerCoins)+Blackjack.wagerItems.reduce((n,item)=>n+cents(item.price),0));
@@ -595,7 +591,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   setupBlackjack();
   setupBonusPanels();
   renderRewardPath();
-  // Send all subsequent inventory changes to the Blackjack wager list as well.
+
   const inventoryEvents=new MutationObserver(()=>{if(!Blackjack.running)renderBlackjackSelection();});
   if($('inventory'))inventoryEvents.observe($('inventory'),{childList:true});
 });
