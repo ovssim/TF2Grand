@@ -1,10 +1,3 @@
-/* ==============================================================
-   TF2GRAND — CASE BATTLES
-   Virtual-only, browser-local. Requires script.js and blackjack-rewards.js.
-   Shared (regular): everyone gets an equal share of the total.
-   Shared (teams): winning team splits total between its members.
-   Normal (regular or teams): user's win pays the whole total pool.
-   ============================================================= */
 'use strict';
 const CASEBATTLE_DRAFT_KEY = 'tf2grand_casebattle_draft_v1';
 const CASEBATTLE_ESCROW_KEY = 'tf2grand_casebattle_escrow_v1';
@@ -43,12 +36,10 @@ function cbRecoverEscrow(){
   if(!receipt||typeof receipt!=='object'){localStorage.removeItem(CASEBATTLE_ESCROW_KEY);return;}
   const current=cents(coins);
   if(receipt.status==='pending' && Number.isSafeInteger(receipt.chargedCents) && Number.isSafeInteger(receipt.originalCents)){
-    // Charging may have been interrupted before writing coins. Refund only when
-    // the wallet actually shows the charged balance (prevents double refund).
+   
     if(current===receipt.chargedCents){coins=fromCents(receipt.originalCents);updateCoins();}
   }else if(receipt.status==='settling' && Number.isSafeInteger(receipt.finalCents)){
-    // If a settled game was interrupted after the receipt but before wallet
-    // update, apply its recorded final balance once.
+
     if(current===receipt.chargedCents){coins=fromCents(receipt.finalCents);updateCoins();}
   }
   localStorage.removeItem(CASEBATTLE_ESCROW_KEY);
@@ -60,7 +51,7 @@ function cbAddCases(id, quantity){
   if(!item)return;
   const n=Number(quantity);
   if(!Number.isSafeInteger(n)||n<1||n>100)return siteAlert('Enter a whole number from 1 to 100 cases per add. You can add the same case more than once.');
-  // Avoid a runaway browser if extremely large batches are accidentally added.
+
   if(CaseBattle.queue.length+n>600)return siteAlert('A single browser-local case battle supports up to 600 rounds. Reduce your selection to continue.');
   for(let i=0;i<n;i++)CaseBattle.queue.push(id);
   cbSaveDraft();cbRenderQueue();
@@ -179,8 +170,7 @@ function cbCreateReel(participant,gameCase,winner,duration){
     tile.appendChild(itemImage(item));frag.appendChild(tile);
   }
   strip.replaceChildren(frag);strip.style.transition='none';strip.style.transform='translate3d(0px,0,0)';
-  // offsetLeft and dimensions come from the actual rendered tiles, so center
-  // always lands inside the previously rolled winner, even on mobile.
+
   const tile=strip.children[winningIndex];
   const center=tile.offsetLeft+tile.offsetWidth/2;
   const jitter=(Math.random()-.5)*Math.min(18,tile.offsetWidth*.32);
@@ -202,7 +192,7 @@ function cbCreateHistory(round,gameCase,results){
     const chip=createElement('span',`cb-history-chip ${qualityClass(item.rarity)}`);chip.append(itemImage(item),createElement('span','',`${CaseBattle.participants[i].name} · ${cbMoney(cents(item.price))}`));
     chip.title=item.name;rewards.appendChild(chip);
   });row.appendChild(rewards);history.prepend(row);
-  // Avoid building thousands of history rows in a marathon round queue.
+
   while(history.children.length>35)history.lastElementChild.remove();
 }
 async function cbAnimateRound(gameCase,index){
@@ -210,7 +200,7 @@ async function cbAnimateRound(gameCase,index){
   $('cb-current-case').textContent=gameCase.name.toUpperCase();
   const participants=CaseBattle.participants;
   const results=participants.map(()=>getRandomItem(gameCase.items));
-  // Stop if any reward pool becomes invalid; this guards corrupt input data.
+
   if(results.some(item=>!item))throw new Error(`Invalid drop pool: ${gameCase.name}`);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const base=reduced?110:CaseBattle.fast?520:1800;
@@ -263,8 +253,7 @@ function cbCalculateResult(){
 function cbSettle(result){
   if(CaseBattle.settled)return;
   CaseBattle.settled=true;
-  // Bot payouts: shared regular distributes equally; team payouts to the winning team;
-  // regular non-shared pays the winner only, matching the battle result calculation.
+
   const bots=CaseBattle.participants.filter(p=>!p.player);
   const pot=fromCents(CaseBattle.poolCents);
   const group=cbGroupSize();
@@ -275,15 +264,14 @@ function cbSettle(result){
   CaseBattle.payoutCents=result.payoutCents;
   const original=cents(coins),final=original+result.payoutCents;
   const savedReceipt=safeJSON(CASEBATTLE_ESCROW_KEY,{});
-  // Write a settlement receipt before crediting winnings. Recovery applies
-  // payout exactly once if navigation interrupts the final save.
+
   localStorage.setItem(CASEBATTLE_ESCROW_KEY,JSON.stringify({status:'settling',chargedCents:original,finalCents:final,entryCents:CaseBattle.entryCostCents,session:savedReceipt.session||''}));
   coins=fromCents(final);updateCoins();
   localStorage.removeItem(CASEBATTLE_ESCROW_KEY);
   awardSpendXP(fromCents(CaseBattle.entryCostCents),'casebattle');
   if(result.payoutCents>0)recordWin('Case Battle',{prizeCoins:fromCents(result.payoutCents)});
   CaseBattle.running=false;
-  // Clear the finished battle's selection but retain a separate replay snapshot.
+
   CaseBattle.queue=[];cbSaveDraft();
   const win=result.userWon;
   const resultBox=$('cb-result');resultBox.hidden=false;resultBox.classList.toggle('cb-result-win',win);resultBox.classList.toggle('cb-result-lose',!win);
@@ -368,7 +356,7 @@ function setupCaseBattle(){
   const replay=createElement('button','cta-btn compact cb-replay-btn','↻ TRY BATTLE AGAIN');
   replay.type='button';replay.id='cb-replay';replay.onclick=cbReplay;
   $('cb-again').insertAdjacentElement('afterend',replay);
-  // A replay is available even after a refresh, from the saved last battle.
+
   const previewReplay=createElement('button','theme-btn cb-replay-setup','↻ REPEAT LAST BATTLE');
   previewReplay.type='button';previewReplay.onclick=cbReplay;
   $('cb-start').insertAdjacentElement('afterend',previewReplay);
