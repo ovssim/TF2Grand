@@ -6,6 +6,14 @@ const AQUATIC_BOTS = Object.freeze([
     "emoji": "🐟"
   },
   {
+    "name": "zenith",
+    "emoji": "🪫"
+  },
+  {
+    "name": "FreakyBot",
+    "emoji": "🫦"
+  },
+  {
     "name": "Terry the Lobster",
     "emoji": "🦞"
   },
@@ -22,12 +30,32 @@ const AQUATIC_BOTS = Object.freeze([
     "emoji": "🐈‍⬛"
   },
   {
-    "name": "Milk Bag",
-    "emoji": "🐮"
+    "name": "Milk Bags",
+    "emoji": "🩸"
   },
   {
     "name": "24/7 Painted Hats",
     "emoji": "🎨"
+  },
+  {
+    "name": "MentalHerbs",
+    "emoji": "🌾"
+  },
+  {
+    "name": "Frostbyte",
+    "emoji": "💎"
+  },
+  {
+    "name": "critter",
+    "emoji": "🔪"
+  },
+  {
+    "name": "dog-ino",
+    "emoji": "🐶"
+  },
+  {
+    "name": "MHS-O",
+    "emoji": "🥫"
   },
   {
     "name": "Sovi",
