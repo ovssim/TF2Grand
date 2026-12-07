@@ -15,26 +15,19 @@ const home=document.createElement('section');home.className='grand-home';home.in
 for(const [id,icon,name,color] of games){const a=document.createElement('a');a.href='#'+id+'-section';a.style.setProperty('--tile',color);const art=document.createElement('span');art.className='tile-art';art.textContent=icon;const label=document.createElement('strong');label.textContent=name;a.append(art,label);home.querySelector('.home-tiles').append(a);}
 const font=$('grand-font');const fonts=['inter','condensed','industrial','classic'];function applyFont(v){const value=fonts.includes(v)?v:'inter';root.dataset.grandFont=value;font.value=value;localStorage.setItem('grand-font-choice',value);}font.onchange=()=>applyFont(font.value);applyFont(localStorage.getItem('grand-font-choice')||'inter');
 let perf=localStorage.getItem('grand-performance')==='on';const perfBtn=$('perf-toggle');function applyPerf(){root.classList.toggle('grand-performance',perf);perfBtn.textContent='Performance: '+(perf?'On':'Off');perfBtn.setAttribute('aria-pressed',String(perf));}perfBtn.onclick=()=>{perf=!perf;localStorage.setItem('grand-performance',perf?'on':'off');applyPerf();};applyPerf();
-// A single, very slowly translating background layer. The motif is an original simple TF-style circular cross outline.
+
 const backdrop=document.createElement('div');backdrop.className='grand-tf-pattern';backdrop.setAttribute('aria-hidden','true');document.body.prepend(backdrop);
 const gameSection=$('games-section');const topSections=[...main.querySelectorAll(':scope > .feature-section')];
 function route(){if(typeof CaseBattle!=='undefined'&&CaseBattle.running&&location.hash!=='#casebattle-section'){location.hash='casebattle-section';return;}let id=decodeURIComponent(location.hash.slice(1))||'top';if(['inventory-section','pure-currency-section','rewards-section'].includes(id)){showProfile(id);id='grand-profile';}if(id==='games-section')id='coinflip-section';const game=games.find(g=>g[0]+'-section'===id);if(!game&&id!=='top'&&!topSections.some(s=>s.id===id)&&id!=='grand-profile')id='top';for(const section of topSections)section.classList.toggle('grand-page-off',section.id!==(game?'games-section':id));profile.classList.toggle('grand-page-off',id!=='grand-profile');for(const el of [home,document.querySelector('.intro-grid'),document.querySelector('.notice-bar')])el?.classList.toggle('grand-page-off',id!=='top');for(const a of nav.querySelectorAll('a'))a.classList.toggle('current',a.dataset.page===id);if(game){const tab=document.querySelector('[data-game-tab="'+game[0]+'"]');if(tab&&(!tab.classList.contains('active')||game[0]==='jackpot'))tab.click();if(game[0]==='upgrader'&&typeof renderTarget==='function')requestAnimationFrame(()=>renderTarget());}window.scrollTo(0,0);renderModeWins();}
-// Personal best wins are derived from the existing saved win history, not generated or duplicated.
+
 const winPanels=new Map();games.forEach(([id])=>{const section=$(id+'-section');if(!section)return;const box=document.createElement('section');box.className='grand-mode-wins';box.innerHTML='<div class="grand-mode-wins-head"><h4>TOP WINS</h4><span>YOUR BEST RESULTS</span></div><div class="grand-mode-wins-list"></div>';section.append(box);winPanels.set(id,box.querySelector('.grand-mode-wins-list'));});
 function normalizeMode(v){return String(v||'').toLowerCase().replace(/[^a-z]/g,'');}
 function renderModeWins(){if(typeof recentWins==='undefined')return;for(const [id,panel] of winPanels){const matching=recentWins.filter(w=>{const m=normalizeMode(w.mode);return m===id||(id==='casebattle'&&m==='casebattles')||(id==='mvm'&&m.includes('mannvsmachine'));}).sort((a,b)=>Number(b.value)-Number(a.value)).slice(0,5);const frag=document.createDocumentFragment();if(!matching.length){const p=document.createElement('p');p.className='grand-wins-empty';p.textContent='No recorded wins yet. Your top five will appear here.';frag.append(p);}for(const w of matching){const line=document.createElement('div');line.className='grand-win-line';const item=document.createElement('span');item.textContent=(w.items||[]).slice(0,1).map(x=>x.name).join('')||(Number(w.coins)>0?'Coin prize':'Game win');const amount=document.createElement('strong');amount.textContent='⛃ '+Number(w.value||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});line.append(item,amount);frag.append(line);}panel.replaceChildren(frag);}}
-// Wallet values are rendered by the existing updateCoins() function.
-// Do not observe and rewrite #coins: it causes a MutationObserver / animation
-// feedback loop that can freeze Safari on mobile devices.
-// Existing history can change after a game. Refresh only on the active game view.
 setInterval(()=>{if(games.some(g=>location.hash==='#'+g[0]+'-section'))renderModeWins();},3500);
 window.addEventListener('hashchange',route);document.addEventListener('DOMContentLoaded',route);route();
 })();
 
-// Case-page backpack: interactive view of the SAME saved inventory.
-// Reuse the core item-card factory so favorites, scrap and convert use the
-// original handlers and safety checks. Do not clone DOM nodes: cloning loses
-// event listeners and used to redirect every click to the main backpack.
+
 (()=>{
   const casePage=document.getElementById('case-section');
   const mainInventory=document.getElementById('inventory');
@@ -48,7 +41,7 @@ window.addEventListener('hashchange',route);document.addEventListener('DOMConten
   let queued=false;
   function refresh(){
     queued=false;
-    // `inventory` and `createItemCard` are supplied by the core script.js.
+
     if(typeof inventory==='undefined'||typeof createItemCard!=='function')return;
     const frag=document.createDocumentFragment();
     const items=[...inventory].sort((a,b)=>Number(b.price||0)-Number(a.price||0));
@@ -68,8 +61,7 @@ window.addEventListener('hashchange',route);document.addEventListener('DOMConten
     queued=true;
     requestAnimationFrame(refresh);
   }
-  // Core inventory updates rebuild the main inventory. Observe only that
-  // container, never the preview, to avoid a self-triggering observer loop.
+
   new MutationObserver(schedule).observe(mainInventory,{childList:true});
   schedule();
 })();
