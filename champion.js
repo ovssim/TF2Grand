@@ -1,8 +1,4 @@
-/* ===================================================================
-   TF2GRAND — CHAMPION MODE / FISHBOT
-   Keeps the classic 125-HP, random TF2-weapon battle and 0.25–1.75x
-   FishBot wager. Uses item UIDs (instead of array indices) for safety.
-   =================================================================== */
+
 'use strict';
 const CHAMPION_MAX_HP = 125;
 const CHAMPION_CRIT_CHANCE = 0.05;
@@ -74,7 +70,7 @@ function recoverChampionEscrow() {
   let escrow = null;
   try { escrow = JSON.parse(localStorage.getItem(CHAMPION_ESCROW_KEY) || 'null'); } catch {}
   if (!escrow || !Array.isArray(escrow.items) || !Number.isFinite(escrow.coins)) return;
-  // An interrupted, unfinished browser-local battle is refunded on reload.
+
   if (escrow.status === 'pending') {
     const owned = new Set(inventory.map(item => item.uid));
     escrow.items.forEach(item => { const copy = normalizedItem(item); if (copy && !owned.has(copy.uid)) { inventory.push(copy); owned.add(copy.uid); } });
@@ -152,8 +148,7 @@ function updateChampionWagerDisplay() {
   box.replaceChildren(frag);
 }
 
-/* FishBot picks a random total in [0.25x,1.75x] and tries to make it
-   from high-value case items, then fills the remainder with coins. */
+
 function getChampionItemPool() {
   return cases.flatMap(gameCase => gameCase.items.filter(item => Number.isFinite(item.price) && item.price > 0).map(item => ({ ...item })));
 }
@@ -183,7 +178,7 @@ function createBotWager(playerWager) {
     if (score > bestScore) { bestScore=score;best=candidate;bestTotal=total; }
     if (targetCents-total<=1 && candidate.length<=2) break;
   }
-  // If no items fit well, let the bot wager its entire amount as coins.
+
   const botCoins = fromCents(Math.max(0,targetCents-bestTotal));
   return { coins:botCoins,items:best,total:fromCents(bestTotal+cents(botCoins)) };
 }
@@ -214,8 +209,7 @@ function startChampionBattle() {
   Champion.totalPlayerWager = wager; Champion.totalBotWager = bot.total;
   Champion.botItems = bot.items.map(item => ({...item})); Champion.botCoins = bot.coins;
   Champion.payoutComplete = false;
-  // Save a refundable escrow before removing anything. Reloading during
-  // a fight restores the wager rather than silently destroying it.
+
   localStorage.setItem(CHAMPION_ESCROW_KEY,JSON.stringify({status:'pending',coins:Champion.playerWagerCoins,items:Champion.playerWagerItems}));
   const selected = new Set(Champion.selectedItems);
   coins = fromCents(cents(coins)-cents(Champion.coinWager));
@@ -359,7 +353,7 @@ function finishChampionWin() {
   if (Champion.payoutComplete) return;
   Champion.payoutComplete=true;
   returnPlayerWager(); giveBotWinnings();
-  // Update saved wallet/backpack before clearing refundable escrow.
+
   saveChampionPayout(); localStorage.removeItem(CHAMPION_ESCROW_KEY);
   awardSpendXP(Champion.totalPlayerWager,'champion');
   recordWin('Champion',{prizeItems:Champion.botItems,prizeCoins:Champion.botCoins,totalValue:Champion.totalBotWager});
