@@ -32,7 +32,7 @@ function settleJP(round,w){const own=round.players.find(p=>p.you);if(!own)return
 function jackpot(){el('jackpot-body').innerHTML=`<div class="ex-reel" id="jp-reel"><div id="jp-track"></div><i aria-hidden="true"></i></div><div class="ex-actions">${btn('jp-deposit','Wager selected items')}${btn('jp-refresh','Refresh backpack')}</div><div class="ex-hero"><span>JACKPOT POT</span><strong id="jp-total">⛃ 0.00</strong><strong id="jp-clock">03:00</strong><progress id="jp-progress" max="180" value="180"></progress></div><div class="jp-layout"><div><h4>Participants</h4><div id="jp-players"></div><h4>Pot items</h4><div id="jp-pot" class="ex-items"></div></div><div><h4>Your backpack</h4><div id="jp-inv" class="ex-items"></div></div></div>`;el('jp-refresh').onclick=jpInventory;el('jp-deposit').onclick=()=>{if(jp&&(jp.closed||Date.now()>=jp.end))return;let items=inventory.filter(i=>selected.has(i.uid)&&jpEligible(i));if(sum(items)<50)return msg('jackpot','Select at least 50 in unprotected items.');if(!jp&&!startJP())return;depositJP(items);let p=jp.players.find(p=>p.you);if(p)p.items.push(...items);else jp.players.push({name:'You',emoji:'★',you:true,items});awardSpendXP(sum(items),'jackpot');selected.clear();refreshEconomy();jpBalanceBotWagers(jp);jpRender();jpInventory();};jpInventory();setInterval(()=>{if(!jp&&pool().some(i=>i.price>=100&&i.price<=20000))startJP();},1000);}
 function jpInventory(){if(!el('jp-inv'))return;let node=el('jp-inv');node.replaceChildren();inventory.filter(jpEligible).forEach(i=>{let b=card(i);b.classList.toggle('ex-selected',selected.has(i.uid));b.onclick=()=>{selected.has(i.uid)?selected.delete(i.uid):selected.add(i.uid);b.classList.toggle('ex-selected',selected.has(i.uid));};node.append(b);});}
 function botItems(min,max){const catalog=pool().filter(i=>Number(i.price)>0&&i.price<=max);let total=0,items=[];for(let j=0;j<64&&total<min;j++){const options=catalog.filter(i=>i.price<=max-total&&i.price>=Math.max(.01,(min-total)/5));if(!options.length)break;const item=pick(options);items.push(item);total+=Number(item.price);}return total>=min&&total<=max?items:[];}
-// Jackpot wagers are limited to the bot's persisted balance.
+
 function jpBotBudget(name){
   const value=window.TF2BotLedger?.worth?.(name);
   return Number.isFinite(value)?Math.max(0,value):0;
@@ -41,7 +41,7 @@ function jpAffordableItems(min,max){
   if(max<min||max<100)return [];
   const result=botItems(min,max);
   if(sum(result)>=min&&sum(result)<=max)return result;
-  // Fallback to one eligible catalog item instead of silently skipping a bot.
+
   const eligible=pool().filter(i=>Number.isFinite(Number(i.price))&&Number(i.price)>=min&&Number(i.price)<=max);
   return eligible.length?[pick(eligible)]:[];
 }
@@ -65,7 +65,7 @@ function initialBotItems(name,budget=jpBotBudget(name)){
   const min=Math.min(max,Math.max(100,Number(adjusted[0])||100));
   return jpAffordableItems(min,max);
 }
-// One mandatory bot top-up per round when the player outbids every bot by 4x.
+
 function jpBalanceBotWagers(round){
   if(!round||round.closed||round.balanceTopUpDone)return;
   const human=round.players.find(p=>p.you);
@@ -76,14 +76,13 @@ function jpBalanceBotWagers(round){
   if(playerValue<botValue*4)return;
   const desired=botValue*.4;
   const available=Math.max(0,Math.min(20000-botValue,jpBotBudget(leader.name)));
-  if(available<desired)return; // Respect the existing per-bot 20,000 cap.
-  // Try to match or exceed the required increase using catalog items.
+  if(available<desired)return; 
   let added=jpAffordableItems(desired,Math.min(available,desired*1.5));
   if(sum(added)<desired){
     const options=pool().filter(i=>Number(i.price)>=desired&&Number(i.price)<=available);
     if(options.length){options.sort((a,b)=>Number(a.price)-Number(b.price));added=[options[0]];}
   }
-  if(sum(added)<desired)return; // Don't falsely mark the requirement fulfilled.
+  if(sum(added)<desired)return; 
   leader.items.push(...added);window.TF2BotLedger?.wager(leader.name,sum(added));
   round.balanceTopUpDone=true;
   msg('jackpot',`${leader.name} raised their wager by ${fmt(sum(added))} (40%+ response).`);
@@ -94,7 +93,7 @@ const countRoll=Math.random();
 const [minBots,maxBots]=countRoll<.60?[2,9]:countRoll<.95?[7,15]:countRoll<.99?[10,20]:[24,32];
 const bots=[...AQUATIC_BOTS];
 const count=Math.min(minBots+rand(maxBots-minBots+1),bots.length);
-// Start with two near-immediate joins, then spread the remaining arrivals.
+
 const joinWindow=150000;
 for(let i=0;i<count;i++){
   const delay=i<2?1200+i*1500:Math.round(4000+(i-1)/(Math.max(1,count-2))*joinWindow);
