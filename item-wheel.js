@@ -1,4 +1,3 @@
-/* TF2GRAND Item Wheel — local, virtual items only. Load before dashboard.js. */
 'use strict';
 (()=>{
   const el=id=>document.getElementById(id);
@@ -94,7 +93,7 @@
     const track=el('iw-wheel');el('iw-reel-risk').textContent=risk.toUpperCase()+' RISK';
     track.style.transition='none';track.style.transform='translate3d(0,0,0)';
     if(!preview.length){track.replaceChildren(node('div','iw-reel-placeholder','SELECT A WAGER TO LOAD PRIZES'));return;}
-    // Show each possible outcome once in a fresh random order before the spin.
+
     track.replaceChildren(...shuffle(preview).map(r=>reelCard(r)));
   }
   function animateReel(result,reduced){
@@ -150,7 +149,7 @@
     catalog();const key=`${risk}|${w.total}|${catalogKey}`;
     if(key!==previewKey||preview.length!==bands.length){buildPreview(true);el('iw-status').textContent='Preview updated. Check the prizes before spinning.';return;}
     const {result}=chooseResult();const oldTotal=w.total;const won=result.items.map(i=>{const copy={...i,uid:makeItemId(),favorite:false};delete copy.id;delete copy.catalogId;return normalizedItem(copy);});
-    // Settle before starting animation: reloading cannot discard an in-flight prize.
+
     const ids=new Set(w.items.map(i=>i.uid));const oldCoins=coins,oldInv=inventory;
     coins=(Math.round(coins*100)-w.coin)/100;inventory=inventory.filter(i=>!ids.has(i.uid)).concat(won);
     try{saveInventory();updateCoins();}catch(e){coins=oldCoins;inventory=oldInv;try{saveInventory();updateCoins();}catch(_){}el('iw-status').textContent='Save failed. Spin canceled; check browser storage.';console.error(e);return;}
@@ -178,12 +177,12 @@
   }
   section.querySelectorAll('[data-iw-risk]').forEach(b=>b.onclick=()=>setRisk(b.dataset.iwRisk));
   el('iw-coins').addEventListener('input',updateWager);el('iw-search').addEventListener('input',()=>{page=0;renderInventory();});el('iw-clear').onclick=()=>{selected.clear();renderInventory();updateWager();};el('iw-refresh').onclick=()=>{renderInventory();updateWager();};el('iw-prev').onclick=()=>{page--;renderInventory();};el('iw-next').onclick=()=>{page++;renderInventory();};el('iw-spin').onclick=spin;el('iw-remix').onclick=()=>buildPreview(true);
-  // No DOM observers or intervals. The extra tab is managed by this module.
+
   window.addEventListener('hashchange',open);
   window.addEventListener('focus',()=>{if(location.hash==='#itemwheel-section')open();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#itemwheel-section')open();});
   window.addEventListener('tf2grand:casesloaded',()=>{if(location.hash==='#itemwheel-section'&&!spinning)open();});
   if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',addNavigation,{once:true});else addNavigation();
-  // Defer catalog/inventory rendering until the wheel is opened.
+
   paintWheel();el('iw-risk-note').textContent='Default. Small returns are more common, with the largest chance of the top-value target.';
 })();
