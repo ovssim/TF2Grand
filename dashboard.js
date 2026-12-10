@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id);
-const games=[['coinflip','◉','Coinflip','#D9AD58'],['upgrader','↗','Upgrader','#D75D65'],['blackjack','♠','Blackjack','#4DA77C'],['casebattle','▣','Case Battles','#9875D5'],['champion','⚔','Champion','#D98547'],['roulette','♛','Roulette','#BB4657'],['jackpot','✦','Jackpot','#DAB968'],['mines','◆','Mines','#4DA9A8'],['tower','▥','Tower','#648FD7'],['mvm','⚙','Mann vs. Machine','#8796A6'],['itemwheel','𓏵','X-Roulette','#32CD32']];
+const games=[['coinflip','◉','Coinflip','#D9AD58'],['upgrader','↗','Upgrader','#D75D65'],['crash','↗','Crash','#39C6B6'],['blackjack','♠','Blackjack','#4DA77C'],['casebattle','▣','Case Battles','#9875D5'],['champion','⚔','Champion','#D98547'],['roulette','♛','Roulette','#BB4657'],['jackpot','✦','Jackpot','#DAB968'],['mines','◆','Mines','#4DA9A8'],['tower','▥','Tower','#648FD7'],['mvm','⚙','Mann vs. Machine','#8796A6'],['itemwheel','𓏵','X-Roulette','#32CD32']];
 const root=document.documentElement;
 const main=$('top'); if(!main)return;
 const profile=document.createElement('section');profile.id='grand-profile';profile.className='feature-section grand-profile';profile.innerHTML='<div class="section-heading"><div><div class="eyebrow">WORMYARD / YOUR ACCOUNT</div><h2>YOUR INVENTORY & REWARDS</h2><p>Backpack, Pure storage and level rewards in one place.</p></div></div><div class="grand-profile-tabs" role="tablist" aria-label="Inventory and rewards"><button type="button" data-profile="inventory-section" role="tab">Backpack</button><button type="button" data-profile="pure-currency-section" role="tab">Pure</button><button type="button" data-profile="rewards-section" role="tab">Rewards</button></div><div class="grand-profile-content"></div>';
@@ -18,7 +18,13 @@ let perf=localStorage.getItem('grand-performance')==='on';const perfBtn=$('perf-
 
 const backdrop=document.createElement('div');backdrop.className='grand-tf-pattern';backdrop.setAttribute('aria-hidden','true');document.body.prepend(backdrop);
 const gameSection=$('games-section');const topSections=[...main.querySelectorAll(':scope > .feature-section')];
-function route(){if(typeof CaseBattle!=='undefined'&&CaseBattle.running&&location.hash!=='#casebattle-section'){location.hash='casebattle-section';return;}let id=decodeURIComponent(location.hash.slice(1))||'top';if(['inventory-section','pure-currency-section','rewards-section'].includes(id)){showProfile(id);id='grand-profile';}if(id==='games-section')id='coinflip-section';const game=games.find(g=>g[0]+'-section'===id);if(!game&&id!=='top'&&!topSections.some(s=>s.id===id)&&id!=='grand-profile')id='top';for(const section of topSections)section.classList.toggle('grand-page-off',section.id!==(game?'games-section':id));profile.classList.toggle('grand-page-off',id!=='grand-profile');for(const el of [home,document.querySelector('.intro-grid'),document.querySelector('.notice-bar')])el?.classList.toggle('grand-page-off',id!=='top');for(const a of nav.querySelectorAll('a'))a.classList.toggle('current',a.dataset.page===id);if(game){const tab=document.querySelector('[data-game-tab="'+game[0]+'"]');if(tab&&(!tab.classList.contains('active')||game[0]==='jackpot'))tab.click();if(game[0]==='upgrader'&&typeof renderTarget==='function')requestAnimationFrame(()=>renderTarget());}window.scrollTo(0,0);renderModeWins();}
+function activateCrashMode(){
+ const crash=$('crash-section');if(!crash)return;
+ for(const [id] of games){const panel=$(id+'-section');if(panel)panel.hidden=id!=='crash';}
+ document.querySelectorAll('[data-game-tab]').forEach(button=>{const active=button.dataset.gameTab==='crash';button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;});
+ crash.hidden=false;
+}
+function route(){if(typeof CaseBattle!=='undefined'&&CaseBattle.running&&location.hash!=='#casebattle-section'){location.hash='casebattle-section';return;}let id=decodeURIComponent(location.hash.slice(1))||'top';if(['inventory-section','pure-currency-section','rewards-section'].includes(id)){showProfile(id);id='grand-profile';}if(id==='games-section')id='coinflip-section';const game=games.find(g=>g[0]+'-section'===id);if(!game&&id!=='top'&&!topSections.some(s=>s.id===id)&&id!=='grand-profile')id='top';for(const section of topSections)section.classList.toggle('grand-page-off',section.id!==(game?'games-section':id));profile.classList.toggle('grand-page-off',id!=='grand-profile');for(const el of [home,document.querySelector('.intro-grid'),document.querySelector('.notice-bar')])el?.classList.toggle('grand-page-off',id!=='top');for(const a of nav.querySelectorAll('a'))a.classList.toggle('current',a.dataset.page===id);if(game){if(game[0]==='crash'){activateCrashMode();}else{const tab=document.querySelector('[data-game-tab="'+game[0]+'"]');if(tab&&(!tab.classList.contains('active')||game[0]==='jackpot'))tab.click();}if(game[0]==='upgrader'&&typeof renderTarget==='function')requestAnimationFrame(()=>renderTarget());}window.scrollTo(0,0);renderModeWins();}
 
 const winPanels=new Map();games.forEach(([id])=>{const section=$(id+'-section');if(!section)return;const box=document.createElement('section');box.className='grand-mode-wins';box.innerHTML='<div class="grand-mode-wins-head"><h4>TOP WINS</h4><span>YOUR BEST RESULTS</span></div><div class="grand-mode-wins-list"></div>';section.append(box);winPanels.set(id,box.querySelector('.grand-mode-wins-list'));});
 function normalizeMode(v){return String(v||'').toLowerCase().replace(/[^a-z]/g,'');}
@@ -26,7 +32,6 @@ function renderModeWins(){if(typeof recentWins==='undefined')return;for(const [i
 setInterval(()=>{if(games.some(g=>location.hash==='#'+g[0]+'-section'))renderModeWins();},3500);
 window.addEventListener('hashchange',route);document.addEventListener('DOMContentLoaded',route);route();
 })();
-
 
 (()=>{
   const casePage=document.getElementById('case-section');
@@ -41,27 +46,14 @@ window.addEventListener('hashchange',route);document.addEventListener('DOMConten
   let queued=false;
   function refresh(){
     queued=false;
-
     if(typeof inventory==='undefined'||typeof createItemCard!=='function')return;
     const frag=document.createDocumentFragment();
     const items=[...inventory].sort((a,b)=>Number(b.price||0)-Number(a.price||0));
-    if(!items.length){
-      const empty=document.createElement('p');
-      empty.className='empty-small';
-      empty.textContent='Your backpack is empty. Open cases to collect items.';
-      frag.append(empty);
-    }
-    for(const item of items){
-      frag.append(createItemCard(item,{inventoryId:item.uid,showActions:true}));
-    }
+    if(!items.length){const empty=document.createElement('p');empty.className='empty-small';empty.textContent='Your backpack is empty. Open cases to collect items.';frag.append(empty);}
+    for(const item of items){frag.append(createItemCard(item,{inventoryId:item.uid,showActions:true}));}
     preview.replaceChildren(frag);
   }
-  function schedule(){
-    if(queued)return;
-    queued=true;
-    requestAnimationFrame(refresh);
-  }
-
+  function schedule(){if(queued)return;queued=true;requestAnimationFrame(refresh);}
   new MutationObserver(schedule).observe(mainInventory,{childList:true});
   schedule();
 })();

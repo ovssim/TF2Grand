@@ -1,0 +1,29 @@
+/* TF2GRAND viewport-following header. Load after the site's other stylesheets. */
+:root { --grand-fixed-header-height: 78px; }
+html { scroll-padding-top: calc(var(--grand-fixed-header-height, 78px) + 14px) !important; }
+html body > .site-header {
+  position: fixed !important;
+  inset: 0 0 auto 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  z-index: 5000 !important;
+  transform: none !important;
+}
+#grand-header-spacer {
+  display: block !important;
+  width: 100%;
+  height: var(--grand-fixed-header-height, 78px);
+  min-height: var(--grand-fixed-header-height, 78px);
+  pointer-events: none;
+}
+/* Keep the dashboard navigation below the fixed wallet/header. */
+html body .grand-sidebar {
+  top: var(--grand-fixed-header-height, 78px) !important;
+  height: calc(100vh - var(--grand-fixed-header-height, 78px)) !important;
+  max-height: calc(100vh - var(--grand-fixed-header-height, 78px)) !important;
+  z-index: 1200 !important;
+}
+@media (max-width: 760px) {
+  html { scroll-padding-top: calc(var(--grand-fixed-header-height, 112px) + 10px) !important; }
+}
