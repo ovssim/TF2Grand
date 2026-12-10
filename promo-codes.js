@@ -13,6 +13,23 @@ window.TF2GRAND_PROMO_CODES = {
     coins: 50,
     maxRedemptions: 1
   },
+   SAMCONTRIBUTE: {
+      items: [
+         {
+            name: "Sam's Godly Cream Chocolate Bar",
+            rarity: "collector",
+            price: 9999.99,
+            image: "images/items/a014.webp",
+            paint: "#34aeeb",
+            spell: "Halloween Fire"
+         }
+         ],
+      maxRedemptions: 1
+   },
+   TF2GRAND: {
+      coins: 100,
+      maxRedemptions: 1
+   };
 
   // Example item reward. Copy this structure to add items to a code:
   // SMISSMAS: {
