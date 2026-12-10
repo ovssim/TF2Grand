@@ -16,7 +16,7 @@ window.TF2GRAND_PROMO_CODES = {
    MERRYCREAMER2026: {
       items: [
          {
-            name: "Smissmas ",
+            name: "Smissmas Tree (2026)",
             rarity: "genuine",
             price: 2026,
             image: "images/items/a015.webp",
