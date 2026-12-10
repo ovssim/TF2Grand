@@ -121,20 +121,23 @@ function calculateBoardMultiplier(g){
 }
 function board(id){
   let tower=id==='tower';
-  el(id+'-body').innerHTML=`<div class="ex-split"><div>${bet(id)}<label>Risk <select id="${id}-risk"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option></select></label>${tower?'<label>Traps per row <select id="tower-difficulty"><option value="1">1 trap · Easier</option><option value="2">2 traps · Balanced</option><option value="3">3 traps · Hard</option></select></label>':'<label>Grid <select id="mines-size">'+[4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')+'</select></label><label>Mines <input id="mines-count" type="number" value="4" min="1" max="15"></label>'}${btn(id+'-start','Start game')}${btn(id+'-cash','Cash out')}<p id="${id}-pay"></p></div><div class="ex-board" id="${id}-board"></div></div>`;
+  const towerRiskControl='<label>Risk <select id="tower-risk"><option value="low">Low · 1 trap per row</option><option value="medium">Medium · 2 traps per row</option><option value="high" selected>High · 3 traps per row</option></select></label>';
+  el(id+'-body').innerHTML=`<div class="ex-split"><div>${bet(id)}${tower?towerRiskControl:'<label>Risk <select id="mines-risk"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option></select></label><label>Grid <select id="mines-size">'+[4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')+'</select></label><label>Mines <input id="mines-count" type="number" value="4" min="1" max="15"></label>'}${btn(id+'-start','Start game')}${btn(id+'-cash','Cash out')}<p id="${id}-pay"></p></div><div class="ex-board" id="${id}-board"></div></div>`;
   el(id+'-cash').disabled=true;
   const preview=()=>{if(games[id]?.active)return;let size=tower?4:Number(el('mines-size').value),node=el(id+'-board');node.style.gridTemplateColumns=`repeat(${size},minmax(0,1fr))`;node.replaceChildren(...Array.from({length:tower?36:size*size},()=>{let b=createElement('button','ex-tile','⬡');b.disabled=true;return b;}));};
   preview();
   if(!tower)el('mines-size').onchange=preview;
   el(id+'-start').onclick=()=>{
     if(games[id]?.active)return;
-    let n=wager(id),size=tower?4:Number(el('mines-size').value),m=tower?Number(el('tower-difficulty').value):Number(el('mines-count').value);
+    let n=wager(id),size=tower?4:Number(el('mines-size').value),risk=el(tower?'tower-risk':'mines-risk').value;
+    let m=tower?({low:1,medium:2,high:3}[risk]):Number(el('mines-count').value);
     if(!Number.isInteger(m)||m<1||m>=(tower?4:size*size)||!debit(n))return msg(id,'Invalid wager or mine count.');
     let rows=tower?9:size,total=rows*size,traps=new Set();
     if(tower){for(let row=0;row<rows;row++){let picks=new Set();while(picks.size<m)picks.add(rand(size));picks.forEach(p=>traps.add(row*size+p));}}
     else while(traps.size<m)traps.add(rand(total));
-    games[id]={active:true,n,size,m,rows,total,traps,opened:new Set(),safe:0,mult:1,tower,risk:el(id+'-risk').value};
-    draw(id);msg(id,`${RISK_NAMES[games[id].risk]} risk · multiplier grows with every safe tile.`);
+    games[id]={active:true,n,size,m,rows,total,traps,opened:new Set(),safe:0,mult:1,tower,risk};
+    draw(id);
+    msg(id,tower?`${RISK_NAMES[risk]} risk · ${m} trap${m===1?'':'s'} per row.`:`${RISK_NAMES[risk]} risk · multiplier grows with every safe tile.`);
   };
   el(id+'-cash').onclick=()=>finish(id,true);
 }
