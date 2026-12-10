@@ -992,6 +992,27 @@
         { "name": "Spellbound Crone's Dome", "rarity": "mythical", "price": 21654.75, "weight": 200, "image": "images/items/IMG_0570.webp", "paint": "#E6E6E6", "spell": "Die Job"  }
       ]
     },
+    {
+  "id": "sam",
+  "name": "Bobby Mc'Gee",
+  "price": 1085.18,
+  "image": "images/cases/Smissmas.webp",
+  "items": [
+    {  "name": "Darkblaze Crone's Dome", "rarity": "mythical", "price": 18000, "weight": 500, "image": "images/items/a001.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Bonzo the All-Gnawing Dr's Dapper Topper", "rarity": "mythical", "price": 10125, "weight": 3000, "image": "images/items/a002.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Hellfire Flamboyant Flamenco", "rarity": "mythical", "price": 7875, "weight": 5000, "image": "images/items/a003.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Aurora Skies Hat Chocolate", "rarity": "mythical", "price": 450, "weight": 20000, "image": "images/items/a004.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Celestial Summit Hat Chocolate", "rarity": "mythical", "price": 360, "weight": 15000, "image": "images/items/a005.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Smissmas Tree Hat Chocolate", "rarity": "mythical", "price": 126, "weight": 7000, "image": "images/items/a006.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Miami Nights Hat Chocolate", "rarity": "mythical", "price": 108, "weight": 5000, "image": "images/items/a007.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Prismatic Pine Hat Chocolate", "rarity": "mythical", "price": 90.56, "weight": 5000, "image": "images/items/a008.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Glittering Juniper Hat Chocolate", "rarity": "mythical", "price": 83.81, "weight": 4000, "image": "images/items/a009.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Old Hire Hat Chocolate", "rarity": "mythical", "price": 77.63, "weight": 2500, "image": "images/items/a010.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Collector's Daloka Bar", "rarity": "collctor", "price": 74.32, "weight": 2000, "image": "images/items/a011.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Purple Confetti Hat Chocolate", "rarity": "mythical", "price": 50.14, "weight": 4500, "image": "images/items/a012.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Strange Hat Chocolate", "rarity": "strange", "price": 1.97, "weight": 8000, "image": "images/items/a013.webp", "paint": "", "spell": "", "sheen": "" }
+  ]
+},
   {
       "id": "hugeearner",
       "name": "High Stakes VIP (High)",
