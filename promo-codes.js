@@ -9,8 +9,8 @@
    Item fields: name, rarity, price, image, paint, sheen, spell
    ============================================================ */
 window.TF2GRAND_PROMO_CODES = {
-  WELCOME: {
-    coins: 250,
+  SMISSMAS: {
+    coins: 50,
     maxRedemptions: 1
   },
 
