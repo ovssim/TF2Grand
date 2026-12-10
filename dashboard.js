@@ -4,8 +4,7 @@ const $=id=>document.getElementById(id);
 const games=[['coinflip','◉','Coinflip','#D9AD58'],['upgrader','↗','Upgrader','#D75D65'],['crash','𖥔','Crash','#fad369'],['blackjack','♠','Blackjack','#4DA77C'],['casebattle','▣','Case Battles','#9875D5'],['champion','⚔','Champion','#D98547'],['roulette','♛','Roulette','#BB4657'],['jackpot','✦','Jackpot','#DAB968'],['mines','◆','Mines','#4DA9A8'],['tower','▥','Tower','#648FD7'],['mvm','⚙','Mann vs. Machine','#8796A6'],['itemwheel','𓏵','X-Roulette','#32CD32']];
 const root=document.documentElement;
 const main=$('top'); if(!main)return;
-// Always provide a Promo Codes panel, even when an older index.html does not
-// yet contain the section. This makes the dashboard self-healing after partial updates.
+
 let promoSection=$('promo-section');
 if(!promoSection){
  promoSection=document.createElement('section');promoSection.id='promo-section';promoSection.className='feature-section panel promo-section';
@@ -20,7 +19,7 @@ profile.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>{showProfile
 const nav=document.createElement('aside');nav.className='grand-sidebar';nav.setAttribute('aria-label','Site navigation');
 const links=[['top','⌂','Home'],['case-section','▣','Cases'],['grand-profile','▦','Inventory & Rewards'],['promo-section','🎟','Promo Codes'],...games.map(([id,icon,name,color])=>[id+'-section',icon,name,color]),['drops-section','◷','Latest wins']];
 for(const [id,icon,name,color] of links){const a=document.createElement('a');a.href='#'+id;a.dataset.page=id;if(color){a.classList.add('grand-game-link');a.style.setProperty('--link-accent',color);}const i=document.createElement('span');i.textContent=icon;a.append(i,document.createTextNode(name));nav.append(a);}document.body.insertBefore(nav,document.querySelector('main'));
-// Home keeps its game controls and tiles; wallet and promo redemption live elsewhere.
+
 const home=document.createElement('section');home.className='grand-home';home.innerHTML='<div class="home-header"><div><span>WORMYARD / FREE PLAY</span><h2>Choose your game</h2></div><div class="grand-home-settings"><label for="grand-font">Font</label><select id="grand-font" aria-label="Site font"><option value="inter">Modern</option><option value="condensed">Condensed</option><option value="industrial">Industrial</option><option value="classic">Classic</option></select><button type="button" id="perf-toggle">Performance: Off</button></div></div><div class="home-tiles"></div>';document.querySelector('.intro-grid')?.after(home);
 
 for(const [id,icon,name,color] of games){const a=document.createElement('a');a.href='#'+id+'-section';a.style.setProperty('--tile',color);const art=document.createElement('span');art.className='tile-art';art.textContent=icon;const label=document.createElement('strong');label.textContent=name;a.append(art,label);home.querySelector('.home-tiles').append(a);}
