@@ -1,0 +1,6 @@
+<!-- Add after the dashboard.css stylesheet link -->
+<link rel="stylesheet" href="billboard.css?v=1">
+
+<!-- Add immediately after the dashboard.js script tag -->
+<script defer src="billboard-config.js?v=1"></script>
+<script defer src="billboard.js?v=1"></script>
