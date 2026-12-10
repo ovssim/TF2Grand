@@ -207,12 +207,12 @@ function rewardCaseForLevel(level) {
   if(!cases.length)return null;
   const sorted=[...cases].filter(c=>Array.isArray(c.items)&&c.items.some(item=>item.weight>0)).sort((a,b)=>a.price-b.price);
   if(!sorted.length)return null;
-  // Budget-friendly milestone cases, every 3rd or 5th level.
+
   const percentile=level<=60?Math.min(.85,.04+level*.0035+(level%25===0?.10:0)):Math.min(1,.45+(level-61)*.55/439+(level%25===0?.10:0));
   return sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*percentile))];
 }
 function rewardBonusCoins(level) {
-  // Four times the original rounded coin reward.
+
   return level<=60?fromCents(4*cents(2*(.13+.065*Math.sqrt(level)))):fromCents(cents(25+2*(level-60)+.008*(level-60)**2));
 }
 function rewardRankTitle(level) {
