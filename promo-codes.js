@@ -47,4 +47,3 @@ window.TF2GRAND_PROMO_CODES = {
   //   ],
   //   maxRedemptions: 1
   // }
-};
