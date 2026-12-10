@@ -39,7 +39,7 @@ img { max-width: 100%; }
 .site-shell, .header-inner, .footer-inner { width: min(1320px, calc(100% - 64px)); margin: 0 auto; }
 
 /* Header */
-.site-header { position: sticky; top: 0; z-index: 100; background: rgba(17,22,27,.93); border-bottom: 1px solid #39424a; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.site-header { position: sticky; top: 0; z-index: 1000; isolation: isolate; background: rgba(17,22,27,.96); border-bottom: 1px solid #39424a; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .header-inner { display: flex; align-items: center; min-height: 78px; gap: 36px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
 .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; background: var(--hot); border: 2px solid #ffcc7b; box-shadow: 4px 4px 0 #543621; transform: rotate(-10deg); font-size: 30px; color: #27231d; line-height: 1; }
@@ -1186,3 +1186,18 @@ html body img[data-grand-rarity] {background-image:var(--grand-hex) !important;b
 .grand-rarity-card .rarity-hex-frame,.grand-rarity-card .rarity-gem {display:none !important;}
 .grand-rarity-card .grand-paint {position:absolute;top:8px;right:8px;width:21px;height:21px;z-index:5;pointer-events:none;filter:drop-shadow(0 1px 2px #000);clip-path:polygon(49% 0,55% 28%,69% 7%,67% 35%,91% 20%,79% 43%,100% 50%,78% 57%,92% 80%,65% 69%,67% 100%,49% 77%,30% 94%,34% 70%,8% 85%,23% 58%,0 49%,27% 42%,8% 22%,35% 33%,30% 5%,44% 27%);}
 .grand-rarity-card.selected .grand-paint {right:29px;}
+
+
+/* Promo-code redemption panel */
+.promo-section { padding: 26px 30px; }
+.promo-redeem-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 11px; max-width: 720px; }
+.promo-redeem-row .site-input { min-height: 48px; font-weight: 900; letter-spacing: 1.5px; }
+.promo-redeem-row .cta-btn { min-width: 175px; justify-content: center; }
+.promo-status { min-height: 22px; margin: 13px 0 0; color: #b9c5c8; font-size: 12px; font-weight: 800; }
+.promo-status.is-success { color: #8ee0a9; }
+.promo-status.is-error { color: #ff8d99; }
+@media (max-width: 650px) {
+  .promo-section { padding: 18px; }
+  .promo-redeem-row { grid-template-columns: 1fr; }
+  .promo-redeem-row .cta-btn { width: 100%; }
+}
