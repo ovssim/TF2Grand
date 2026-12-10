@@ -102,9 +102,69 @@ for(let i=0;i<count;i++){
 let lastTick=-1,minute=0;let timer=setInterval(()=>{if(jp!==round){clearInterval(timer);return;}let t=Math.max(0,Math.ceil((round.end-Date.now())/1000));if(t!==lastTick){lastTick=t;el('jp-clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');el('jp-progress').value=t;}const elapsed=Math.min(2,Math.floor((180-t)/60));if(elapsed>minute&&t>0){while(minute<elapsed){minute++;for(const p of round.players){const personality=window.TF2BotPersonalities?.topUp(p.name)||{chance:.16,min:.25,max:.65};if(p.you||Math.random()>=personality.chance)continue;const value=sum(p.items),min=value*personality.min,max=Math.min(value*personality.max,20000-value,jpBotBudget(p.name));if(max>=min){const extra=jpAffordableItems(min,max);if(sum(extra)>0){p.items.push(...extra);window.TF2BotLedger?.wager(p.name,sum(extra));}}}}jpBalanceBotWagers(round);jpRender();}if(Date.now()<round.end)return;clearInterval(timer);round.closed=true;el('jp-deposit').disabled=true;let total=round.players.reduce((s,p)=>s+sum(p.items),0);function weighted(){let r=Math.random()*total;return round.players.find(p=>(r-=sum(p.items))<0)||round.players.at(-1);}let w=weighted();if(!w){jp=null;el('jp-deposit').disabled=false;return;}let track=el('jp-track'), reel=el('jp-reel');track.style.transition='none';track.style.transform='translateX(0)';track.replaceChildren(...Array.from({length:85},(_,i)=>{let person=i===70?w:weighted();let node=createElement('div','jp-spin-tile');node.append(createElement('strong','',person.emoji||'★'),createElement('span','',person.name));return node;}));msg('jackpot','Selecting winner…');const spin=()=>{let target=track.children[70];let offset=reel.clientWidth/2-target.offsetLeft-target.offsetWidth/2;track.style.transition='transform 6s cubic-bezier(.12,.72,.15,1)';track.style.transform=`translateX(${offset}px)`;};requestAnimationFrame(()=>requestAnimationFrame(spin));setTimeout(()=>{if(!w.you)window.TF2BotLedger?.payout(w.name,total);let all=settleJP(round,w);if(w.you){refreshEconomy();recordWin('Jackpot',{prizeItems:all});}msg('jackpot',`${w.name} wins ${fmt(total)}!`);jp=null;el('jp-deposit').disabled=false;jpInventory();},6300);},500);jpRender();return true;}
 function jpRender(){if(!jp||el('jackpot-section').hidden||!el('jackpot-section').getClientRects().length)return;let total=jp.players.reduce((s,p)=>s+sum(p.items),0);el('jp-total').textContent='⛃ '+fmt(total);el('jp-players').replaceChildren(...jp.players.map(p=>createElement('p','',`${p.emoji||'★'} ${p.name} · ${fmt(sum(p.items))} · ${total?(100*sum(p.items)/total).toFixed(2):0}%`)));const pot=el('jp-pot');const entries=jp.players.flatMap(p=>p.items);if(pot._round!==jp||pot.children.length>entries.length){pot.replaceChildren();pot._round=jp;pot._entries=[];}const previous=pot._entries||[];if(previous.length>entries.length||previous.some((item,i)=>item!==entries[i])){pot.replaceChildren();}pot.append(...entries.slice(pot.children.length).map(card));pot._entries=entries;}
 let games={};
-function board(id){let tower=id==='tower';el(id+'-body').innerHTML=`<div class="ex-split"><div>${bet(id)}${tower?'<label>Difficulty <select id="tower-difficulty"><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option></select></label>':'<label>Grid <select id="mines-size">'+[4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')+'</select></label><label>Mines <input id="mines-count" type="number" value="4" min="1" max="15"></label>'}${btn(id+'-start','Start game')}${btn(id+'-cash','Cash out')}<p id="${id}-pay"></p></div><div class="ex-board" id="${id}-board"></div></div>`;el(id+'-cash').disabled=true;const preview=()=>{if(games[id]?.active)return;let size=tower?4:Number(el('mines-size').value),node=el(id+'-board');node.style.gridTemplateColumns=`repeat(${size},minmax(0,1fr))`;node.replaceChildren(...Array.from({length:tower?36:size*size},()=>{let b=createElement('button','ex-tile','⬡');b.disabled=true;return b;}));};preview();if(!tower)el('mines-size').onchange=preview;el(id+'-start').onclick=()=>{if(games[id]?.active)return;let n=wager(id),size=tower?4:Number(el('mines-size').value),m=tower?Number(el('tower-difficulty').value):Number(el('mines-count').value);if(!Number.isInteger(m)||m<1||m>=(tower?4:size*size)||!debit(n))return msg(id,'Invalid wager or mine count.');let rows=tower?9:size, total=rows*size, traps=new Set();if(tower){for(let row=0;row<rows;row++){let picks=new Set();while(picks.size<m)picks.add(rand(size));picks.forEach(p=>traps.add(row*size+p));}}else while(traps.size<m)traps.add(rand(total));games[id]={active:true,n,size,m,rows,total,traps,opened:new Set(),safe:0,mult:1,tower};draw(id);msg(id,'Choose a tile.');};el(id+'-cash').onclick=()=>finish(id,true);}
-function draw(id){let g=games[id],node=el(id+'-board');node.style.gridTemplateColumns=`repeat(${g.size},minmax(0,1fr))`;node.replaceChildren();for(let j=0;j<g.total;j++){let i=g.tower?(g.rows-1-Math.floor(j/g.size))*g.size+j%g.size:j;let revealed=g.opened.has(i)||!g.active;let b=createElement('button','ex-tile '+(revealed?(g.traps.has(i)?'bad':'good'):''),revealed?(g.traps.has(i)?'✹':'✦'):'⬡');b.disabled=!g.active||g.opened.has(i)||(g.tower&&Math.floor(i/g.size)!==g.safe);b.onclick=()=>{g.opened.add(i);if(g.traps.has(i))return finish(id,false);g.mult=1+(g.mult-1)*1.0;g.mult*=g.tower?1+(4/(4-g.m)-1)*0.48:1+((g.total-g.safe)/(g.total-g.m-g.safe)-1)*0.55;g.safe++;if(g.safe===(g.tower?g.rows:g.total-g.m))return finish(id,true);draw(id);};node.append(b);}el(id+'-pay').textContent=`${g.mult.toFixed(2)}× · ${fmt(g.n*g.mult)} coins`;el(id+'-start').disabled=g.active;el(id+'-cash').disabled=!g.active||!g.safe;}
-function finish(id,win){let g=games[id];if(!g?.active)return;g.active=false;let payout=win?g.n*g.mult:(g.tower?g.n*[0,.35,.15,0][g.m]:0);if(payout){if(win)credit(payout,id==='tower'?'Tower':'Mines');else{coins=fromCents(cents(coins)+cents(payout));refreshEconomy();}}msg(id,win?`Collected ${fmt(payout)}`:`Hit a trap. Returned ${fmt(payout)} coins.`);draw(id);}
+const RISK_EXPONENT={low:.78,medium:.88,high:.96};
+const RISK_NAMES={low:'Low',medium:'Medium',high:'High'};
+function survivalProbability(g,safe){
+  if(g.tower){
+    const rowSafe=(g.size-g.m)/g.size;
+    return Math.pow(rowSafe,safe);
+  }
+  let probability=1;
+  for(let k=0;k<safe;k++) probability*=((g.total-g.m-k)/(g.total-k));
+  return Math.max(Number.EPSILON,probability);
+}
+function calculateBoardMultiplier(g){
+  if(!g.safe)return 1;
+  const survival=survivalProbability(g,g.safe);
+  const exponent=RISK_EXPONENT[g.risk]??RISK_EXPONENT.high;
+  return Math.max(1,Math.pow(1/survival,exponent)*.97);
+}
+function board(id){
+  let tower=id==='tower';
+  el(id+'-body').innerHTML=`<div class="ex-split"><div>${bet(id)}<label>Risk <select id="${id}-risk"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option></select></label>${tower?'<label>Traps per row <select id="tower-difficulty"><option value="1">1 trap · Easier</option><option value="2">2 traps · Balanced</option><option value="3">3 traps · Hard</option></select></label>':'<label>Grid <select id="mines-size">'+[4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')+'</select></label><label>Mines <input id="mines-count" type="number" value="4" min="1" max="15"></label>'}${btn(id+'-start','Start game')}${btn(id+'-cash','Cash out')}<p id="${id}-pay"></p></div><div class="ex-board" id="${id}-board"></div></div>`;
+  el(id+'-cash').disabled=true;
+  const preview=()=>{if(games[id]?.active)return;let size=tower?4:Number(el('mines-size').value),node=el(id+'-board');node.style.gridTemplateColumns=`repeat(${size},minmax(0,1fr))`;node.replaceChildren(...Array.from({length:tower?36:size*size},()=>{let b=createElement('button','ex-tile','⬡');b.disabled=true;return b;}));};
+  preview();
+  if(!tower)el('mines-size').onchange=preview;
+  el(id+'-start').onclick=()=>{
+    if(games[id]?.active)return;
+    let n=wager(id),size=tower?4:Number(el('mines-size').value),m=tower?Number(el('tower-difficulty').value):Number(el('mines-count').value);
+    if(!Number.isInteger(m)||m<1||m>=(tower?4:size*size)||!debit(n))return msg(id,'Invalid wager or mine count.');
+    let rows=tower?9:size,total=rows*size,traps=new Set();
+    if(tower){for(let row=0;row<rows;row++){let picks=new Set();while(picks.size<m)picks.add(rand(size));picks.forEach(p=>traps.add(row*size+p));}}
+    else while(traps.size<m)traps.add(rand(total));
+    games[id]={active:true,n,size,m,rows,total,traps,opened:new Set(),safe:0,mult:1,tower,risk:el(id+'-risk').value};
+    draw(id);msg(id,`${RISK_NAMES[games[id].risk]} risk · multiplier grows with every safe tile.`);
+  };
+  el(id+'-cash').onclick=()=>finish(id,true);
+}
+function draw(id){
+  let g=games[id],node=el(id+'-board');
+  node.style.gridTemplateColumns=`repeat(${g.size},minmax(0,1fr))`;node.replaceChildren();
+  for(let j=0;j<g.total;j++){
+    let i=g.tower?(g.rows-1-Math.floor(j/g.size))*g.size+j%g.size:j;
+    let revealed=g.opened.has(i)||!g.active;
+    let b=createElement('button','ex-tile '+(revealed?(g.traps.has(i)?'bad':'good'):''),revealed?(g.traps.has(i)?'✹':'✦'):'⬡');
+    b.disabled=!g.active||g.opened.has(i)||(g.tower&&Math.floor(i/g.size)!==g.safe);
+    b.onclick=()=>{
+      g.opened.add(i);
+      if(g.traps.has(i))return finish(id,false);
+      g.safe++;g.mult=calculateBoardMultiplier(g);
+      if(g.safe===(g.tower?g.rows:g.total-g.m))return finish(id,true);
+      draw(id);
+    };
+    node.append(b);
+  }
+  el(id+'-pay').textContent=`${g.mult.toFixed(2)}× · ⛃ ${fmt(g.n*g.mult)} · ${g.safe} safe`;
+  el(id+'-start').disabled=g.active;el(id+'-cash').disabled=!g.active||!g.safe;
+}
+function finish(id,win){
+  let g=games[id];if(!g?.active)return;g.active=false;
+  let payout=win?g.n*g.mult:(g.tower?g.n*[0,.35,.15,0][g.m]:0);
+  if(payout){if(win)credit(payout,id==='tower'?'Tower':'Mines');else{coins=fromCents(cents(coins)+cents(payout));refreshEconomy();}}
+  msg(id,win?`Collected ${fmt(payout)} · ${g.mult.toFixed(2)}×`:`Hit a trap. Returned ${fmt(payout)} coins.`);
+  draw(id);
+}
 let mission=null;
 function mvm(){el('mvm-body').innerHTML=`<div class="ex-hero"><span>ROBOT RAID · CASH OUT BEFORE THE BOMB DROPS</span><strong id="mvm-mult">1.00×</strong><div id="mvm-wave">AWAITING DEPLOYMENT</div></div><div class="ex-mvm"><div class="ex-robot">🤖</div><div id="mvm-track" class="mvm-track"></div></div>${bet('mvm')}<div class="ex-actions">${btn('mvm-start','Deploy wager')}${btn('mvm-attack','Fight next wave')}${btn('mvm-cash','Extract loot')}</div><p>Six waves. Each wave has a rising chance of failure. Extract after any successful wave, or risk your entire stake for a higher payout.</p>`;let odds=[.9,.83,.75,.64,.52,.4],mult=[1.06,1.22,1.52,2.1,3.55,7.8];function show(){let g=mission;el('mvm-mult').textContent=(g?.wave?mult[g.wave-1]:1).toFixed(2)+'×';el('mvm-wave').textContent=g?.active?'NEXT WAVE '+(g.wave+1)+' · '+Math.round(odds[g.wave]*100)+'% survival':g?'MISSION ENDED':'AWAITING DEPLOYMENT';el('mvm-track').replaceChildren(...odds.map((o,i)=>createElement('span','ex-player-tile '+(i<(g?.wave||0)?'cleared':''),`W${i+1} · ${mult[i]}×`)));el('mvm-start').disabled=!!g?.active;el('mvm-attack').disabled=!g?.active;el('mvm-cash').disabled=!g?.active||!g.wave;}function cash(){let g=mission;if(!g?.active||!g.wave)return;g.active=false;let n=g.n*mult[g.wave-1];credit(n,'Mann vs. Machine');msg('mvm','Extracted ⛃ '+fmt(n));show();}el('mvm-start').onclick=()=>{if(mission?.active)return;let n=wager('mvm');if(!debit(n))return msg('mvm','Invalid wager');mission={active:true,n,wave:0};msg('mvm','Robots approaching!');show();};el('mvm-attack').onclick=()=>{let g=mission;if(!g?.active)return;if(Math.random()>=odds[g.wave]){g.active=false;msg('mvm','Bomb detonated — stake lost');show();return;}g.wave++;msg('mvm','Wave cleared!');if(g.wave===6)cash();else show();};el('mvm-cash').onclick=cash;show();}
 document.addEventListener('DOMContentLoaded',()=>{recoverJP();refreshEconomy();roulette();jackpot();board('mines');board('tower');mvm();document.querySelector('[data-game-tab="jackpot"]').addEventListener('click',()=>{jpInventory();jpRender();});});
