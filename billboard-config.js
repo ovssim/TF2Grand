@@ -1,8 +1,3 @@
-/* ============================================================
-   TF2GRAND BILLBOARD / SITE ANNOUNCEMENT
-   Edit the text below to publish a message on Dashboard Home.
-   Use normal JavaScript strings; use \n for a new paragraph.
-   ============================================================ */
 window.TF2GRAND_BILLBOARD = {
   eyebrow: "TF2GRAND / NOTES",
   title: "Welcome to TF2GRAND",
