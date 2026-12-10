@@ -52,7 +52,6 @@
 
   billboard.append(icon, content, stamp);
 
-  // Keep the announcement near the top of Home, below its heading and above the wallet.
   const balance = home.querySelector('.grand-dashboard-balance');
   const header = home.querySelector('.home-header');
   if (balance) balance.before(billboard);
