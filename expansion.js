@@ -177,7 +177,10 @@ const CRASH_MIN_MULTIPLIER=1.05;
 const CRASH_MAX_MULTIPLIER=10;
 const CRASH_MIN_GROWTH_RATE=.18;
 const CRASH_MAX_GROWTH_RATE=.42;
-function chooseCrashRate(){return CRASH_MIN_GROWTH_RATE+Math.random()*(CRASH_MAX_GROWTH_RATE-CRASH_MIN_GROWTH_RATE);}
+function chooseCrashRate(){
+  // Slow the full round by 20%; this remains independent of the hidden crash point.
+  return (CRASH_MIN_GROWTH_RATE+Math.random()*(CRASH_MAX_GROWTH_RATE-CRASH_MIN_GROWTH_RATE))*.8;
+}
 let crashRound=null,crashFrame=0;
 function chooseCrashPoint(){
   // Power curve deliberately concentrates outcomes near the minimum.
@@ -207,8 +210,9 @@ function crashGraph(round,multiplier,state='running'){
   const last=points[points.length-1];
   area.setAttribute('d',d+` L ${last[0].toFixed(1)} 430 L 72 430 Z`);
   dot.setAttribute('cx',last[0].toFixed(1));dot.setAttribute('cy',last[1].toFixed(1));
-  stage.classList.toggle('crashed',state==='crashed');
-  stage.classList.toggle('cashed',state==='cashed');
+  stage.classList.toggle('crashed',state==='crashed'||state==='crashed-after-cashout');
+  stage.classList.toggle('cashed',state==='cashed'||state==='cashout-running');
+  stage.classList.toggle('cashed-out-running',state==='cashout-running');
 }
 function updateCrashReadout(round){
   const multiplier=round?.multiplier||1;
@@ -216,7 +220,7 @@ function updateCrashReadout(round){
   el('crash-multiplier').textContent=multiplier.toFixed(2)+'×';
   el('crash-payout').textContent=round?`Cashout value · ⛃ ${fmt(payout)}`:'Cashout value · ⛃ 0.00';
   el('crash-start').disabled=Boolean(round?.active);
-  el('crash-cash').disabled=!round?.active;
+  el('crash-cash').disabled=!round?.active||Boolean(round?.cashedOut);
   el('crash-bet').disabled=Boolean(round?.active);
 }
 function endCrash(state){
@@ -225,6 +229,14 @@ function endCrash(state){
   round.active=false;
   if(crashFrame)cancelAnimationFrame(crashFrame);
   crashFrame=0;
+  if(state==='crashed-after-cashout'){
+    round.multiplier=round.target;
+    crashGraph(round,round.multiplier,'crashed-after-cashout');
+    updateCrashReadout(round);
+    msg('crash',`ROUND CRASHED AT ${round.target.toFixed(2)}× · CASHOUT SECURED AT ${round.cashoutMultiplier.toFixed(2)}× · PAID ⛃ ${fmt(round.payout)}`);
+    el('crash-round-note').textContent=`The round reached its crash point at ${round.target.toFixed(2)}×. Your earlier cashout at ${round.cashoutMultiplier.toFixed(2)}× was secured for ⛃ ${fmt(round.payout)}.`;
+    return;
+  }
   if(state==='crashed'){
     round.multiplier=round.target;
     crashGraph(round,round.multiplier,'crashed');
@@ -233,7 +245,12 @@ function endCrash(state){
     el('crash-round-note').textContent='The hidden crash point was reached before you cashed out. Start another round when ready.';
     return;
   }
+  // Kept as a safe fallback for any legacy call path; normal cashout now
+  // secures the payout immediately and lets the reveal animation continue.
   const payout=fromCents(Math.floor(cents(round.stake)*round.multiplier+1e-8));
+  round.cashoutMultiplier=round.multiplier;
+  round.payout=payout;
+  round.cashedOut=true;
   crashGraph(round,round.multiplier,'cashed');
   updateCrashReadout(round);
   credit(payout,'Crash');
@@ -247,12 +264,11 @@ function crashTick(now){
   const live=Math.exp(round.rate*elapsed);
   if(live>=round.target){
     round.multiplier=round.target;
-    crashGraph(round,round.multiplier,'crashed');
-    endCrash('crashed');
+    endCrash(round.cashedOut?'crashed-after-cashout':'crashed');
     return;
   }
   round.multiplier=Math.max(1,Math.floor(live*100)/100);
-  crashGraph(round,round.multiplier,'running');
+  crashGraph(round,round.multiplier,round.cashedOut?'cashout-running':'running');
   updateCrashReadout(round);
   crashFrame=requestAnimationFrame(crashTick);
 }
@@ -271,13 +287,22 @@ function startCrash(){
 }
 function cashOutCrash(){
   const round=crashRound;
-  if(!round?.active)return;
+  if(!round?.active||round.cashedOut)return;
   // Recheck the clock on the click itself so a delayed animation frame cannot
   // allow a cashout after the hidden crash point has already passed.
   const live=Math.exp(round.rate*Math.max(0,(performance.now()-round.startedAt)/1000));
   if(live>=round.target){round.multiplier=round.target;endCrash('crashed');return;}
   round.multiplier=Math.max(1,Math.floor(live*100)/100);
-  endCrash('cashed');
+  round.cashoutMultiplier=round.multiplier;
+  round.payout=fromCents(Math.floor(cents(round.stake)*round.cashoutMultiplier+1e-8));
+  round.cashedOut=true;
+  // Pay once at the exact cashout multiplier, but keep the same round running
+  // visually until the hidden crash point is reached and revealed.
+  credit(round.payout,'Crash');
+  crashGraph(round,round.multiplier,'cashout-running');
+  updateCrashReadout(round);
+  msg('crash',`CASHOUT SECURED AT ${round.cashoutMultiplier.toFixed(2)}× · PAID ⛃ ${fmt(round.payout)} · REVEAL CONTINUES`);
+  el('crash-round-note').textContent=`Cashout secured at ${round.cashoutMultiplier.toFixed(2)}× for ⛃ ${fmt(round.payout)}. The graph will continue until the crash point is revealed.`;
 }
 function crashMode(){
   el('crash-body').innerHTML=`<div class="crash-stage" id="crash-stage"><div class="crash-readout"><span>LIVE MULTIPLIER</span><strong id="crash-multiplier">1.00×</strong><small id="crash-payout">Cashout value · ⛃ 0.00</small></div><svg class="crash-graph" id="crash-graph" viewBox="0 0 1200 500" role="img" aria-label="Large exponential multiplier graph with a hidden crash threshold"><defs><linearGradient id="crash-line-gradient" x1="0" x2="1" y1="1" y2="0"><stop offset="0%" stop-color="#e98b32"/><stop offset="100%" stop-color="#fff0ad"/></linearGradient><linearGradient id="crash-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#f6a548" stop-opacity=".24"/><stop offset="100%" stop-color="#f6a548" stop-opacity="0"/></linearGradient></defs><path class="crash-grid-line" d="M72 100H1128 M72 180H1128 M72 260H1128 M72 340H1128 M72 430H1128 M72 100V430 M336 100V430 M600 100V430 M864 100V430 M1128 100V430"/><path id="crash-curve-area" class="crash-curve-area" d="M72 430 L72 430 Z"/><path id="crash-curve-line" class="crash-curve-line" d="M72 430"/><circle id="crash-dot" class="crash-dot" cx="72" cy="430" r="11"/><text class="crash-graph-label" x="74" y="475">TAKE OFF</text><text class="crash-graph-label" x="1126" y="475" text-anchor="end">10.00×</text></svg></div><div class="crash-control-row"><label class="crash-bet-field" for="crash-bet">COIN WAGER<input id="crash-bet" type="number" min="0.01" step="0.01" value="1"></label><div class="crash-actions"><button type="button" class="crash-start-btn" id="crash-start">🚀 LAUNCH</button><button type="button" class="crash-cash-btn" id="crash-cash" disabled>SECURE CASHOUT</button></div></div><p class="crash-odds-note" id="crash-round-note">The crash point is hidden each round from 1.05× to 10.00×. Lower crash points are more common, while the growth tempo varies independently each round.</p>`;
