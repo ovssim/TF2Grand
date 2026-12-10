@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id);
-const games=[['coinflip','◉','Coinflip','#D9AD58'],['upgrader','↗','Upgrader','#D75D65'],['crash','↗','Crash','#39C6B6'],['blackjack','♠','Blackjack','#4DA77C'],['casebattle','▣','Case Battles','#9875D5'],['champion','⚔','Champion','#D98547'],['roulette','♛','Roulette','#BB4657'],['jackpot','✦','Jackpot','#DAB968'],['mines','◆','Mines','#4DA9A8'],['tower','▥','Tower','#648FD7'],['mvm','⚙','Mann vs. Machine','#8796A6'],['itemwheel','𓏵','X-Roulette','#32CD32']];
+const games=[['coinflip','◉','Coinflip','#D9AD58'],['upgrader','↗','Upgrader','#D75D65'],['crash','𖥔','Crash','#fad369'],['blackjack','♠','Blackjack','#4DA77C'],['casebattle','▣','Case Battles','#9875D5'],['champion','⚔','Champion','#D98547'],['roulette','♛','Roulette','#BB4657'],['jackpot','✦','Jackpot','#DAB968'],['mines','◆','Mines','#4DA9A8'],['tower','▥','Tower','#648FD7'],['mvm','⚙','Mann vs. Machine','#8796A6'],['itemwheel','𓏵','X-Roulette','#32CD32']];
 const root=document.documentElement;
 const main=$('top'); if(!main)return;
 // Always provide a Promo Codes panel, even when an older index.html does not
