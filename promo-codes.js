@@ -1,13 +1,3 @@
-/* ============================================================
-   TF2GRAND PROMO CODE CONFIGURATION
-   Add or edit codes in this file. Codes are case-insensitive.
-
-   coins: virtual coins to award (optional)
-   items: array of backpack items to award (optional)
-   maxRedemptions: number of redemptions allowed PER BROWSER (default 1)
-
-   Item fields: name, rarity, price, image, paint, sheen, spell
-   ============================================================ */
 window.TF2GRAND_PROMO_CODES = {
   SMISSMAS: {
     coins: 50,
@@ -21,6 +11,19 @@ window.TF2GRAND_PROMO_CODES = {
             price: 2026,
             image: "images/items/a015.webp",
             paint: "#32CD32",
+            spell: ""
+         }
+         ],
+      maxRedemptions: 1
+   },
+   7319: {
+      items: [
+         {
+            name: "After Eight",
+            rarity: "voro",
+            price: 0.01,
+            image: "images/items/IMG_0779.webp",
+            paint: "",
             spell: ""
          }
          ],
