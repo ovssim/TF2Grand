@@ -372,8 +372,8 @@
   { "name": "Flor de Muerto Royal Remains", "rarity": "mythical", "price": 7954.79, "image": "images/items/IMG_0797.webp", "paint": "", "spell": "", "sheen": "" },
   { "name": "Dazzling Constellations Onimann", "rarity": "mythical", "price": 5370, "image": "images/items/IMG_0798.webp", "paint": "#7C6C57", "spell": "", "sheen": "" },
   { "name": "Strange Coffin Nail Professional Killstreak Rocket Launcher [Factory New]", "rarity": "strange", "price": 1790, "image": "images/items/IMG_0783.png", "paint": "", "spell": "", "sheen": "Deadly Daffodil" },
-  { "name": "Strange Starlight Haze Lil' Bitey", "rarity": "mythical", "price": 2237.5, "image": "images/items/IMG_0799.webp", "paint": "#E6E6E6", "spell": "", "sheen": "" },
-  { "name": "Strange Starlight Haze Colonel Kringle", "rarity": "mythical", "price": 5755, "image": "images/items/IMG_0800.webp", "paint": "#E6E6E6", "spell": "", "sheen": "" },
+  { "name": "Strange Starlight Haze Lil' Bitey", "rarity": "mythical", "price": 2237.5, "image": "images/items/IMG_0799.webp", "paint": "#141414", "spell": "", "sheen": "" },
+  { "name": "Strange Starlight Haze Colonel Kringle", "rarity": "mythical", "price": 5755, "image": "images/items/IMG_0800.webp", "paint": "#141414", "spell": "", "sheen": "" },
   {
     "name": "Strange Professional Killstreak Australium Sticky Bomb Launcher",
     "rarity": "strange",
