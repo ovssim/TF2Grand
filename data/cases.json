@@ -1008,7 +1008,7 @@
     {  "name": "Prismatic Pine Hat Chocolate", "rarity": "mythical", "price": 90.56, "weight": 5000, "image": "images/items/a008.webp", "paint": "", "spell": "", "sheen": "" },
     {  "name": "Glittering Juniper Hat Chocolate", "rarity": "mythical", "price": 83.81, "weight": 4000, "image": "images/items/a009.webp", "paint": "", "spell": "", "sheen": "" },
     {  "name": "Old Hire Hat Chocolate", "rarity": "mythical", "price": 77.63, "weight": 2500, "image": "images/items/a010.webp", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "Collector's Daloka Bar", "rarity": "collctor", "price": 74.32, "weight": 2000, "image": "images/items/a011.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Collector's Daloka Bar", "rarity": "collector", "price": 74.32, "weight": 2000, "image": "images/items/a011.webp", "paint": "", "spell": "", "sheen": "" },
     {  "name": "Purple Confetti Hat Chocolate", "rarity": "mythical", "price": 50.14, "weight": 4500, "image": "images/items/a012.webp", "paint": "", "spell": "", "sheen": "" },
     {  "name": "Strange Hat Chocolate", "rarity": "strange", "price": 1.97, "weight": 8000, "image": "images/items/a013.webp", "paint": "", "spell": "", "sheen": "" }
   ]
