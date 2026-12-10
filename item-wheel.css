@@ -1,4 +1,3 @@
-/* Item Wheel only — no global styling or animation loops. */
 #itemwheel-section{--iw-accent:#d2af77;min-width:0;padding:clamp(12px,2.5vw,28px);margin-bottom:24px;color:inherit}
 #itemwheel-section *{box-sizing:border-box}
 #itemwheel-section.grand-page-off{display:none!important}
@@ -50,7 +49,6 @@
 #itemwheel-section .iw-bot-entry>b{color:#d2af77}
 @media(max-width:720px){#itemwheel-section .iw-wheel-frame{max-width:330px}#itemwheel-section .iw-wheel-label img{width:24px;height:24px}}
 
-/* Horizontal case-style reel; all rules confined to Item Wheel. */
 #itemwheel-section .iw-layout{grid-template-columns:minmax(230px,.65fr) minmax(0,1.35fr)}
 #itemwheel-section .iw-reel-header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#c7b89e;font-size:11px;font-weight:800;letter-spacing:.12em;margin-bottom:12px}
 #itemwheel-section #iw-reel-risk{color:#f2cc8b}
@@ -78,7 +76,6 @@
 @media(max-width:850px){#itemwheel-section .iw-layout{grid-template-columns:minmax(0,1fr)}#itemwheel-section .iw-wheel-area{grid-row:1}}
 @media(prefers-reduced-motion:reduce){#itemwheel-section .iw-reel-track{transition:none!important}}
 
-/* v4 — wide, compact reel cabinet; no continuously animated effects. */
 #itemwheel-section{--iw-accent:#e6bd7e;background:linear-gradient(145deg,#252d35,#15191f);border:1px solid #65707a55;border-radius:14px}
 #itemwheel-section .iw-layout{grid-template-columns:minmax(0,1fr);gap:12px}
 #itemwheel-section .iw-wheel-area{grid-row:1;background:linear-gradient(145deg,#292f37,#161a21);border:1px solid #b6a07a55;padding:clamp(10px,2vw,22px);box-shadow:inset 0 1px 0 #ffffff15}
@@ -110,7 +107,6 @@
 #itemwheel-section .iw-inv-card[aria-pressed=true]{border-color:#dfb775;box-shadow:inset 0 0 0 1px #dfb775;background:#493b2d}
 @media(max-width:600px){#itemwheel-section .iw-reel-frame{height:192px}#itemwheel-section .iw-reel-card{width:124px;flex-basis:124px;height:158px}#itemwheel-section .iw-reel-art img:only-of-type{width:80px;height:80px;max-width:80px;max-height:80px}#itemwheel-section .iw-controls .iw-line{grid-column:1/-1}}
 
-/* v5: visible item groups, scoped to the Item Wheel only. */
 #itemwheel-section .iw-group-art{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-items:center;justify-items:center;gap:2px;padding:18px 4px 15px;box-sizing:border-box}
 #itemwheel-section .iw-reel-art.iw-group-art img,#itemwheel-section .iw-summary-art.iw-group-art img{width:100%;height:100%;min-width:0;min-height:0;max-width:49px;max-height:49px;object-fit:contain;margin:0;transform:none}
 #itemwheel-section .iw-summary-art.iw-group-art{width:124px;height:116px;padding:5px}
