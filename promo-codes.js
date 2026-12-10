@@ -8,7 +8,7 @@ window.TF2GRAND_PROMO_CODES = {
          {
             name: "Smissmas Tree (2026)",
             rarity: "genuine",
-            price: 2026,
+            price: 20.26,
             image: "images/items/a015.webp",
             paint: "#32CD32",
             spell: ""
