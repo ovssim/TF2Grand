@@ -1,5 +1,3 @@
-/* TF2GRAND promo redemption integration. Supports the dashboard Home form
-   and the Promo Codes tab, using the same reward and redemption ledger. */
 (() => {
   'use strict';
 
