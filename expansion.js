@@ -116,9 +116,7 @@ function survivalProbability(g,safe){
 function calculateBoardMultiplier(g){
   if(!g.safe)return 1;
   const survival=survivalProbability(g,g.safe);
-  // Mines uses the exact accumulated survival probability; more mines means
-  // a greater payout multiplier at the same safe-tile count. Tower retains its
-  // separate Low / Medium / High risk tuning.
+
   const exponent=g.tower?(RISK_EXPONENT[g.risk]??RISK_EXPONENT.high):1;
   return Math.max(1,Math.pow(1/survival,exponent)*.97);
 }
@@ -172,27 +170,25 @@ function finish(id,win){
   msg(id,win?`Collected ${fmt(payout)} · ${g.mult.toFixed(2)}×`:`Hit a trap. Returned ${fmt(payout)} coins.`);
   draw(id);
 }
-/* ---------- Crash: timed cashout against a weighted hidden threshold ---------- */
+
 const CRASH_MIN_MULTIPLIER=1.05;
-const CRASH_MAX_MULTIPLIER=10;
+const CRASH_MAX_MULTIPLIER=15;
 const CRASH_MIN_GROWTH_RATE=.18;
 const CRASH_MAX_GROWTH_RATE=.42;
 function chooseCrashRate(){
-  // Slow the full round by 20%; this remains independent of the hidden crash point.
+
   return (CRASH_MIN_GROWTH_RATE+Math.random()*(CRASH_MAX_GROWTH_RATE-CRASH_MIN_GROWTH_RATE))*.8;
 }
 let crashRound=null,crashFrame=0;
 function chooseCrashPoint(){
-  // Power curve deliberately concentrates outcomes near the minimum.
+
   const roll=Math.random();
   return Math.min(CRASH_MAX_MULTIPLIER,Number((CRASH_MIN_MULTIPLIER+(CRASH_MAX_MULTIPLIER-CRASH_MIN_MULTIPLIER)*Math.pow(roll,3.35)).toFixed(2)));
 }
 function crashGraph(round,multiplier,state='running'){
   const stage=el('crash-stage'),path=el('crash-curve-line'),area=el('crash-curve-area'),dot=el('crash-dot');
   if(!stage||!path||!area||!dot)return;
-  // The chart always uses the same 1×–10× scale. Each round has an
-  // independently randomized growth tempo, so speed is not a signal of the
-  // hidden crash threshold.
+
   const rate=round?.rate||((CRASH_MIN_GROWTH_RATE+CRASH_MAX_GROWTH_RATE)/2);
   const live=Math.max(1,Number(multiplier)||1);
   const progress=Math.max(0,Math.min(1,Math.log(live)/Math.log(CRASH_MAX_MULTIPLIER)));
@@ -245,8 +241,7 @@ function endCrash(state){
     el('crash-round-note').textContent='The hidden crash point was reached before you cashed out. Start another round when ready.';
     return;
   }
-  // Kept as a safe fallback for any legacy call path; normal cashout now
-  // secures the payout immediately and lets the reveal animation continue.
+
   const payout=fromCents(Math.floor(cents(round.stake)*round.multiplier+1e-8));
   round.cashoutMultiplier=round.multiplier;
   round.payout=payout;
@@ -288,16 +283,14 @@ function startCrash(){
 function cashOutCrash(){
   const round=crashRound;
   if(!round?.active||round.cashedOut)return;
-  // Recheck the clock on the click itself so a delayed animation frame cannot
-  // allow a cashout after the hidden crash point has already passed.
+
   const live=Math.exp(round.rate*Math.max(0,(performance.now()-round.startedAt)/1000));
   if(live>=round.target){round.multiplier=round.target;endCrash('crashed');return;}
   round.multiplier=Math.max(1,Math.floor(live*100)/100);
   round.cashoutMultiplier=round.multiplier;
   round.payout=fromCents(Math.floor(cents(round.stake)*round.cashoutMultiplier+1e-8));
   round.cashedOut=true;
-  // Pay once at the exact cashout multiplier, but keep the same round running
-  // visually until the hidden crash point is reached and revealed.
+
   credit(round.payout,'Crash');
   crashGraph(round,round.multiplier,'cashout-running');
   updateCrashReadout(round);
