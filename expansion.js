@@ -116,20 +116,24 @@ function survivalProbability(g,safe){
 function calculateBoardMultiplier(g){
   if(!g.safe)return 1;
   const survival=survivalProbability(g,g.safe);
-  const exponent=RISK_EXPONENT[g.risk]??RISK_EXPONENT.high;
+  // Mines uses the exact accumulated survival probability; more mines means
+  // a greater payout multiplier at the same safe-tile count. Tower retains its
+  // separate Low / Medium / High risk tuning.
+  const exponent=g.tower?(RISK_EXPONENT[g.risk]??RISK_EXPONENT.high):1;
   return Math.max(1,Math.pow(1/survival,exponent)*.97);
 }
 function board(id){
   let tower=id==='tower';
   const towerRiskControl='<label>Risk <select id="tower-risk"><option value="low">Low · 1 trap per row</option><option value="medium">Medium · 2 traps per row</option><option value="high" selected>High · 3 traps per row</option></select></label>';
-  el(id+'-body').innerHTML=`<div class="ex-split"><div>${bet(id)}${tower?towerRiskControl:'<label>Risk <select id="mines-risk"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option></select></label><label>Grid <select id="mines-size">'+[4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')+'</select></label><label>Mines <input id="mines-count" type="number" value="4" min="1" max="15"></label>'}${btn(id+'-start','Start game')}${btn(id+'-cash','Cash out')}<p id="${id}-pay"></p></div><div class="ex-board" id="${id}-board"></div></div>`;
+  el(id+'-body').innerHTML=`<div class="ex-split"><div>${bet(id)}${tower?towerRiskControl:'<label>Grid <select id="mines-size">'+[4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')+'</select></label><label>Mines <input id="mines-count" type="number" value="4" min="1" max="15"></label><p class="ex-hint">Payout odds are calculated from the number of mines on the selected grid.</p>'}${btn(id+'-start','Start game')}${btn(id+'-cash','Cash out')}<p id="${id}-pay"></p></div><div class="ex-board" id="${id}-board"></div></div>`;
   el(id+'-cash').disabled=true;
   const preview=()=>{if(games[id]?.active)return;let size=tower?4:Number(el('mines-size').value),node=el(id+'-board');node.style.gridTemplateColumns=`repeat(${size},minmax(0,1fr))`;node.replaceChildren(...Array.from({length:tower?36:size*size},()=>{let b=createElement('button','ex-tile','⬡');b.disabled=true;return b;}));};
   preview();
   if(!tower)el('mines-size').onchange=preview;
   el(id+'-start').onclick=()=>{
     if(games[id]?.active)return;
-    let n=wager(id),size=tower?4:Number(el('mines-size').value),risk=el(tower?'tower-risk':'mines-risk').value;
+    let n=wager(id),size=tower?4:Number(el('mines-size').value);
+    let risk=tower?el('tower-risk').value:null;
     let m=tower?({low:1,medium:2,high:3}[risk]):Number(el('mines-count').value);
     if(!Number.isInteger(m)||m<1||m>=(tower?4:size*size)||!debit(n))return msg(id,'Invalid wager or mine count.');
     let rows=tower?9:size,total=rows*size,traps=new Set();
@@ -137,7 +141,7 @@ function board(id){
     else while(traps.size<m)traps.add(rand(total));
     games[id]={active:true,n,size,m,rows,total,traps,opened:new Set(),safe:0,mult:1,tower,risk};
     draw(id);
-    msg(id,tower?`${RISK_NAMES[risk]} risk · ${m} trap${m===1?'':'s'} per row.`:`${RISK_NAMES[risk]} risk · multiplier grows with every safe tile.`);
+    msg(id,tower?`${RISK_NAMES[risk]} risk · ${m} trap${m===1?'':'s'} per row.`:`${m} mines on a ${size}×${size} grid · payout scales with mine count.`);
   };
   el(id+'-cash').onclick=()=>finish(id,true);
 }
@@ -168,24 +172,12 @@ function finish(id,win){
   msg(id,win?`Collected ${fmt(payout)} · ${g.mult.toFixed(2)}×`:`Hit a trap. Returned ${fmt(payout)} coins.`);
   draw(id);
 }
-function syncPinnedHeader(){
-  const header=document.querySelector('.site-header');
-  if(!header)return;
-  const sync=()=>{
-    const height=Math.ceil(header.getBoundingClientRect().height);
-    if(height>0)document.documentElement.style.setProperty('--grand-header-height',height+'px');
-  };
-  sync();
-  if(typeof ResizeObserver==='function'){
-    header._grandHeightObserver=new ResizeObserver(sync);
-    header._grandHeightObserver.observe(header);
-  }else window.addEventListener('resize',sync,{passive:true});
-}
-
 /* ---------- Crash: timed cashout against a weighted hidden threshold ---------- */
 const CRASH_MIN_MULTIPLIER=1.05;
 const CRASH_MAX_MULTIPLIER=10;
-const CRASH_GROWTH_RATE=.27;
+const CRASH_MIN_GROWTH_RATE=.18;
+const CRASH_MAX_GROWTH_RATE=.42;
+function chooseCrashRate(){return CRASH_MIN_GROWTH_RATE+Math.random()*(CRASH_MAX_GROWTH_RATE-CRASH_MIN_GROWTH_RATE);}
 let crashRound=null,crashFrame=0;
 function chooseCrashPoint(){
   // Power curve deliberately concentrates outcomes near the minimum.
@@ -195,21 +187,25 @@ function chooseCrashPoint(){
 function crashGraph(round,multiplier,state='running'){
   const stage=el('crash-stage'),path=el('crash-curve-line'),area=el('crash-curve-area'),dot=el('crash-dot');
   if(!stage||!path||!area||!dot)return;
-  const target=round?.target||CRASH_MAX_MULTIPLIER;
-  const progress=round?Math.max(0,Math.min(1,Math.log(Math.max(1,multiplier))/Math.log(target))):0;
-  const count=Math.max(2,Math.ceil(progress*48));
+  // The chart always uses the same 1×–10× scale. Each round has an
+  // independently randomized growth tempo, so speed is not a signal of the
+  // hidden crash threshold.
+  const rate=round?.rate||((CRASH_MIN_GROWTH_RATE+CRASH_MAX_GROWTH_RATE)/2);
+  const live=Math.max(1,Number(multiplier)||1);
+  const progress=Math.max(0,Math.min(1,Math.log(live)/Math.log(CRASH_MAX_MULTIPLIER)));
+  const count=Math.max(2,Math.ceil(progress*84));
   const points=[];
   for(let i=0;i<=count;i++){
     const fraction=progress*i/count;
-    const m=round?Math.exp(Math.log(target)*fraction):1;
-    const x=48+780*fraction;
-    const y=300-260*Math.max(0,Math.min(1,(m-1)/(target-1)));
+    const m=Math.exp(Math.log(CRASH_MAX_MULTIPLIER)*fraction);
+    const x=72+1056*fraction;
+    const y=430-330*Math.max(0,Math.min(1,(m-1)/(CRASH_MAX_MULTIPLIER-1)));
     points.push([x,y]);
   }
   const d=points.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
   path.setAttribute('d',d);
   const last=points[points.length-1];
-  area.setAttribute('d',d+` L ${last[0].toFixed(1)} 300 L 48 300 Z`);
+  area.setAttribute('d',d+` L ${last[0].toFixed(1)} 430 L 72 430 Z`);
   dot.setAttribute('cx',last[0].toFixed(1));dot.setAttribute('cy',last[1].toFixed(1));
   stage.classList.toggle('crashed',state==='crashed');
   stage.classList.toggle('cashed',state==='cashed');
@@ -248,7 +244,7 @@ function crashTick(now){
   const round=crashRound;
   if(!round?.active)return;
   const elapsed=Math.max(0,(now-round.startedAt)/1000);
-  const live=Math.exp(CRASH_GROWTH_RATE*elapsed);
+  const live=Math.exp(round.rate*elapsed);
   if(live>=round.target){
     round.multiplier=round.target;
     crashGraph(round,round.multiplier,'crashed');
@@ -265,7 +261,7 @@ function startCrash(){
   const stake=wager('crash');
   if(!debit(stake)){msg('crash','Enter a valid coin wager no larger than your wallet.');return;}
   const target=chooseCrashPoint();
-  crashRound={active:true,stake,target,multiplier:1,startedAt:performance.now()};
+  crashRound={active:true,stake,target,rate:chooseCrashRate(),multiplier:1,startedAt:performance.now()};
   el('crash-round-note').textContent='The crash point is hidden. Cash out whenever you are ready.';
   msg('crash','MULTIPLIER RUNNING · CASH OUT BEFORE IT CRASHES');
   updateCrashReadout(crashRound);
@@ -278,13 +274,13 @@ function cashOutCrash(){
   if(!round?.active)return;
   // Recheck the clock on the click itself so a delayed animation frame cannot
   // allow a cashout after the hidden crash point has already passed.
-  const live=Math.exp(CRASH_GROWTH_RATE*Math.max(0,(performance.now()-round.startedAt)/1000));
+  const live=Math.exp(round.rate*Math.max(0,(performance.now()-round.startedAt)/1000));
   if(live>=round.target){round.multiplier=round.target;endCrash('crashed');return;}
   round.multiplier=Math.max(1,Math.floor(live*100)/100);
   endCrash('cashed');
 }
 function crashMode(){
-  el('crash-body').innerHTML=`<div class="crash-stage" id="crash-stage"><div class="crash-readout"><span>LIVE MULTIPLIER</span><strong id="crash-multiplier">1.00×</strong><small id="crash-payout">Cashout value · ⛃ 0.00</small></div><svg class="crash-graph" id="crash-graph" viewBox="0 0 900 340" role="img" aria-label="Exponential multiplier curve rising toward the crash point"><defs><linearGradient id="crash-line-gradient" x1="0" x2="1" y1="1" y2="0"><stop offset="0%" stop-color="#e98b32"/><stop offset="100%" stop-color="#fff0ad"/></linearGradient><linearGradient id="crash-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#f6a548" stop-opacity=".24"/><stop offset="100%" stop-color="#f6a548" stop-opacity="0"/></linearGradient></defs><path class="crash-grid-line" d="M48 40H850 M48 105H850 M48 170H850 M48 235H850 M48 300H850 M48 40V300 M243 40V300 M438 40V300 M633 40V300 M828 40V300"/><path id="crash-curve-area" class="crash-curve-area" d="M48 300 L48 300 Z"/><path id="crash-curve-line" class="crash-curve-line" d="M48 300"/><circle id="crash-dot" class="crash-dot" cx="48" cy="300" r="9"/><text class="crash-graph-label" x="50" y="326">LAUNCH</text><text class="crash-graph-label" x="850" y="326" text-anchor="end">CRASH POINT</text></svg></div><div class="crash-control-row"><label class="crash-bet-field" for="crash-bet">COIN WAGER<input id="crash-bet" type="number" min="0.01" step="0.01" value="1"></label><div class="crash-actions"><button type="button" class="crash-start-btn" id="crash-start">🚀 LAUNCH</button><button type="button" class="crash-cash-btn" id="crash-cash" disabled>SECURE CASHOUT</button></div></div><p class="crash-odds-note" id="crash-round-note">The crash point is hidden each round and ranges from 1.05× to 10.00× (105%–1000% return). Lower crash points are weighted much more heavily.</p>`;
+  el('crash-body').innerHTML=`<div class="crash-stage" id="crash-stage"><div class="crash-readout"><span>LIVE MULTIPLIER</span><strong id="crash-multiplier">1.00×</strong><small id="crash-payout">Cashout value · ⛃ 0.00</small></div><svg class="crash-graph" id="crash-graph" viewBox="0 0 1200 500" role="img" aria-label="Large exponential multiplier graph with a hidden crash threshold"><defs><linearGradient id="crash-line-gradient" x1="0" x2="1" y1="1" y2="0"><stop offset="0%" stop-color="#e98b32"/><stop offset="100%" stop-color="#fff0ad"/></linearGradient><linearGradient id="crash-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#f6a548" stop-opacity=".24"/><stop offset="100%" stop-color="#f6a548" stop-opacity="0"/></linearGradient></defs><path class="crash-grid-line" d="M72 100H1128 M72 180H1128 M72 260H1128 M72 340H1128 M72 430H1128 M72 100V430 M336 100V430 M600 100V430 M864 100V430 M1128 100V430"/><path id="crash-curve-area" class="crash-curve-area" d="M72 430 L72 430 Z"/><path id="crash-curve-line" class="crash-curve-line" d="M72 430"/><circle id="crash-dot" class="crash-dot" cx="72" cy="430" r="11"/><text class="crash-graph-label" x="74" y="475">TAKE OFF</text><text class="crash-graph-label" x="1126" y="475" text-anchor="end">10.00×</text></svg></div><div class="crash-control-row"><label class="crash-bet-field" for="crash-bet">COIN WAGER<input id="crash-bet" type="number" min="0.01" step="0.01" value="1"></label><div class="crash-actions"><button type="button" class="crash-start-btn" id="crash-start">🚀 LAUNCH</button><button type="button" class="crash-cash-btn" id="crash-cash" disabled>SECURE CASHOUT</button></div></div><p class="crash-odds-note" id="crash-round-note">The crash point is hidden each round from 1.05× to 10.00×. Lower crash points are more common, while the growth tempo varies independently each round.</p>`;
   el('crash-start').addEventListener('click',startCrash);
   el('crash-cash').addEventListener('click',cashOutCrash);
   crashGraph(null,1,'idle');
@@ -334,5 +330,5 @@ function setupCrashTabRouting(){
 
 let mission=null;
 function mvm(){el('mvm-body').innerHTML=`<div class="ex-hero"><span>ROBOT RAID · CASH OUT BEFORE THE BOMB DROPS</span><strong id="mvm-mult">1.00×</strong><div id="mvm-wave">AWAITING DEPLOYMENT</div></div><div class="ex-mvm"><div class="ex-robot">🤖</div><div id="mvm-track" class="mvm-track"></div></div>${bet('mvm')}<div class="ex-actions">${btn('mvm-start','Deploy wager')}${btn('mvm-attack','Fight next wave')}${btn('mvm-cash','Extract loot')}</div><p>Six waves. Each wave has a rising chance of failure. Extract after any successful wave, or risk your entire stake for a higher payout.</p>`;let odds=[.9,.83,.75,.64,.52,.4],mult=[1.06,1.22,1.52,2.1,3.55,7.8];function show(){let g=mission;el('mvm-mult').textContent=(g?.wave?mult[g.wave-1]:1).toFixed(2)+'×';el('mvm-wave').textContent=g?.active?'NEXT WAVE '+(g.wave+1)+' · '+Math.round(odds[g.wave]*100)+'% survival':g?'MISSION ENDED':'AWAITING DEPLOYMENT';el('mvm-track').replaceChildren(...odds.map((o,i)=>createElement('span','ex-player-tile '+(i<(g?.wave||0)?'cleared':''),`W${i+1} · ${mult[i]}×`)));el('mvm-start').disabled=!!g?.active;el('mvm-attack').disabled=!g?.active;el('mvm-cash').disabled=!g?.active||!g.wave;}function cash(){let g=mission;if(!g?.active||!g.wave)return;g.active=false;let n=g.n*mult[g.wave-1];credit(n,'Mann vs. Machine');msg('mvm','Extracted ⛃ '+fmt(n));show();}el('mvm-start').onclick=()=>{if(mission?.active)return;let n=wager('mvm');if(!debit(n))return msg('mvm','Invalid wager');mission={active:true,n,wave:0};msg('mvm','Robots approaching!');show();};el('mvm-attack').onclick=()=>{let g=mission;if(!g?.active)return;if(Math.random()>=odds[g.wave]){g.active=false;msg('mvm','Bomb detonated — stake lost');show();return;}g.wave++;msg('mvm','Wave cleared!');if(g.wave===6)cash();else show();};el('mvm-cash').onclick=cash;show();}
-document.addEventListener('DOMContentLoaded',()=>{syncPinnedHeader();setupCrashTabRouting();recoverJP();refreshEconomy();roulette();jackpot();board('mines');board('tower');crashMode();mvm();document.querySelector('[data-game-tab="jackpot"]').addEventListener('click',()=>{jpInventory();jpRender();});});
+document.addEventListener('DOMContentLoaded',()=>{setupCrashTabRouting();recoverJP();refreshEconomy();roulette();jackpot();board('mines');board('tower');crashMode();mvm();document.querySelector('[data-game-tab="jackpot"]').addEventListener('click',()=>{jpInventory();jpRender();});});
 })();
