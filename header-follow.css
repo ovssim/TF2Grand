@@ -1,4 +1,3 @@
-/* TF2GRAND viewport-following header. Load after the site's other stylesheets. */
 :root { --grand-fixed-header-height: 78px; }
 html { scroll-padding-top: calc(var(--grand-fixed-header-height, 78px) + 14px) !important; }
 html body > .site-header {
@@ -17,7 +16,7 @@ html body > .site-header {
   min-height: var(--grand-fixed-header-height, 78px);
   pointer-events: none;
 }
-/* Keep the dashboard navigation below the fixed wallet/header. */
+
 html body .grand-sidebar {
   top: var(--grand-fixed-header-height, 78px) !important;
   height: calc(100vh - var(--grand-fixed-header-height, 78px)) !important;
