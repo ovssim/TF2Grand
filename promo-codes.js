@@ -13,6 +13,19 @@ window.TF2GRAND_PROMO_CODES = {
     coins: 50,
     maxRedemptions: 1
   },
+   MERRYCREAMER2026: {
+      items: [
+         {
+            name: "Smissmas ",
+            rarity: "genuine",
+            price: 2026,
+            image: "images/items/a015.webp",
+            paint: "#32CD32",
+            spell: ""
+         }
+         ],
+      maxRedemptions: 1
+   },
    SAMCONTRIBUTE: {
       items: [
          {
@@ -29,7 +42,8 @@ window.TF2GRAND_PROMO_CODES = {
    TF2GRAND: {
       coins: 100,
       maxRedemptions: 1
-   };
+   }
+};
 
   // Example item reward. Copy this structure to add items to a code:
   // SMISSMAS: {
