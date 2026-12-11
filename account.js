@@ -315,9 +315,9 @@
         <button class="grand-auth-close" id="grand-auth-close" type="button" aria-label="Close account window">×</button>
         <div class="grand-auth-eyebrow">TF2GRAND / PLAYER ACCOUNT</div>
         <h2 id="grand-auth-title">PLAYER ACCESS</h2>
-        <p class="grand-auth-intro">Use a username and password. No email address is needed.</p>
+        <p class="grand-auth-intro">Use a username and password.</p>
         <div class="grand-auth-warning" role="note">
-          Important: your account login is active, but game coins and inventory still use this browser's local save. The legacy import copies a one-time snapshot; shared balances and cross-device syncing are not active yet. Do not use trading or the marketplace until the shared-economy update is installed.
+          Important: your account login is active, but game coins and inventory still use this browser's local save. The legacy import copies a one-time snapshot; shared balances and cross-device syncing are not active yet. Do not use trading or the marketplace until the shared-economy update is installed. \n Basically, do not use this for now until future notice.
         </div>
         <div class="grand-auth-tabs" id="grand-auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" data-account-tab="login" role="tab" aria-selected="true">SIGN IN</button>
