@@ -29,19 +29,99 @@ window.TF2GRAND_PROMO_CODES = {
          ],
       maxRedemptions: 1
    },
-   SAMCONTRIBUTE: {
+  SOVIISGAY: {
       items: [
          {
-            name: "Sam's Godly Cream Chocolate Bar",
-            rarity: "collector",
-            price: 9999.99,
-            image: "images/items/a014.webp",
-            paint: "#34aeeb",
-            spell: "Halloween Fire"
+            name: "Smarty Pants",
+            rarity: "genuine",
+            price: 647,
+            image: "images/items/blizzardbritches.png",
+            paint: "",
+            spell: ""
          }
          ],
       maxRedemptions: 1
    },
+  LYNNEAISGAY: {
+      items: [
+         {
+            name: "The Right Choice",
+            rarity: "voro",
+            price: 732,
+            image: "images/items/IMG_0969.webp",
+            paint: "",
+            spell: "Hotrod"
+         }
+         ],
+      maxRedemptions: 1
+   },
+  BONKCRANBERRY: {
+      items: [
+         {
+            name: "Collector's Secret Festive Bonk! Cranberry",
+            rarity: "collector",
+            price: 7777.69,
+            image: "images/items/festivebonk.png",
+            paint: "Halloween Fire",
+            spell: ""
+         }
+         ],
+      maxRedemptions: 1
+   },
+  RIGGED: {
+      items: [
+         {
+            name: "Rigged from the start.",
+            rarity: "common",
+            price: 0.01,
+            image: "images/items/deadhead.png",
+            paint: "",
+            spell: ""
+         }
+         ],
+      maxRedemptions: 1
+   },
+  ABSOLUTEZERO: {
+      items: [
+         {
+            name: "how did you?!",
+            rarity: "unusual",
+            price: 0.00,
+            image: "images/items/IMG_0802.webp",
+            paint: "",
+            spell: ""
+         }
+         ],
+      maxRedemptions: 1
+   },
+  KEY: {
+     coins: 100,
+     items: [
+       {
+         name: "Lightly Melted Key",
+         rarity: "unusual",
+         price: 125.00,
+         image: "images/items/IMG_0778.webp",
+         paint: "",
+         sheen: "",
+         spell: "Voices From Below"
+       }
+     ],
+    maxRedemptions: 1
+   },
+ //  SAMCONTRIBUTE: {
+   //   items: [
+    //     {
+      //      name: "Sam's Godly Cream Chocolate Bar",
+      //      rarity: "collector",
+      //      price: 9999.99,
+      //      image: "images/items/a014.webp",
+     //       paint: "#34aeeb",
+      //      spell: "Halloween Fire"
+     //    }
+    //     ],
+  //    maxRedemptions: 1
+//   },
    TF2GRAND: {
       coins: 100,
       maxRedemptions: 1
