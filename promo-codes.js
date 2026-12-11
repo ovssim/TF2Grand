@@ -101,7 +101,7 @@ window.TF2GRAND_PROMO_CODES = {
          name: "Lightly Melted Key",
          rarity: "unusual",
          price: 125.00,
-         image: "images/items/IMG_0778.webp",
+         image: "images/items/IMG_0778.png",
          paint: "",
          sheen: "",
          spell: "Voices From Below"
