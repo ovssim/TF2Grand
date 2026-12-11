@@ -19,6 +19,19 @@
 }
 .grand-account-open:hover { border-color: #d2a65e; background: #3b2b20; }
 .grand-account-open[data-signed-in="true"] { color: #9ce0b1; border-color: #46694f; background: #1d2b24; }
+
+/* Keep the wallet and signed-in username grouped at the far right of the header. */
+.header-account-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 12px;
+  min-width: 0;
+  margin-left: auto;
+}
+.header-account-tools .header-wallet { margin-left: 0; }
+.header-account-tools .grand-account-open { margin-left: 0; }
 .grand-auth-backdrop[hidden] { display: none !important; }
 .grand-auth-backdrop {
   position: fixed;
@@ -98,10 +111,13 @@
 .grand-account-session-copy small b { color: #cde3d1; }
 .grand-account-session .theme-btn { flex: 0 0 auto; }
 @media (max-width: 900px) {
-  .grand-account-open { margin-left: auto; }
+  .header-account-tools { order: 2; margin-left: auto; gap: 8px; }
+  .header-account-tools .header-wallet { margin-left: 0; }
 }
 @media (max-width: 650px) {
-  .grand-account-open { min-height: 36px; margin-left: 8px; padding: 8px 10px; font-size: 9px; }
+  .header-account-tools { gap: 7px; max-width: calc(100% - 145px); }
+  .header-account-tools .header-wallet { padding-left: 9px; }
+  .grand-account-open { min-height: 36px; margin-left: 0; padding: 8px 10px; font-size: 9px; max-width: clamp(100px, 31vw, 135px); }
   .grand-auth-dialog { padding: 24px 18px 20px; }
   .grand-account-session { flex-wrap: wrap; }
   .grand-account-session .theme-btn { width: 100%; }

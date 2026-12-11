@@ -291,7 +291,19 @@
     accountButton.className = 'grand-account-open';
     accountButton.textContent = 'SIGN IN';
     accountButton.addEventListener('click', openModal);
-    wallet.insertAdjacentElement('afterend', accountButton);
+
+    // Keep the wallet and account control together as the right-hand header group.
+    // The account button is deliberately the final control, at the far right.
+    const accountTools = document.createElement('div');
+    accountTools.className = 'header-account-tools';
+    accountTools.setAttribute('aria-label', 'Wallet and player account');
+    const nav = header.querySelector('.nav-links');
+    if (nav && nav.parentNode === header) {
+      nav.insertAdjacentElement('afterend', accountTools);
+    } else {
+      header.append(accountTools);
+    }
+    accountTools.append(wallet, accountButton);
 
     modal = document.createElement('div');
     modal.className = 'grand-auth-backdrop';
