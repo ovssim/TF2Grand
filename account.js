@@ -304,6 +304,9 @@
         <div class="grand-auth-eyebrow">TF2GRAND / PLAYER ACCOUNT</div>
         <h2 id="grand-auth-title">PLAYER ACCESS</h2>
         <p class="grand-auth-intro">Use a username and password. No email address is needed.</p>
+        <div class="grand-auth-warning" role="note">
+          Important: your account login is active, but game coins and inventory still use this browser's local save. The legacy import copies a one-time snapshot; shared balances and cross-device syncing are not active yet. Do not use trading or the marketplace until the shared-economy update is installed.
+        </div>
         <div class="grand-auth-tabs" id="grand-auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" data-account-tab="login" role="tab" aria-selected="true">SIGN IN</button>
           <button type="button" data-account-tab="register" role="tab" aria-selected="false">CREATE ACCOUNT</button>
@@ -325,7 +328,6 @@
           <button class="theme-btn danger" id="grand-account-logout" type="button">LOG OUT</button>
         </div>
         <p class="grand-auth-status" id="grand-auth-status" role="status" aria-live="polite">Connect to the TF2GRAND account server to continue.</p>
-        <p class="grand-auth-footnote">Account login is connected in this stage. Game coins and inventory remain browser-local until their secure server migration is added.</p>
       </section>`;
     document.body.append(modal);
 

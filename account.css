@@ -74,8 +74,22 @@
 .grand-auth-status { min-height: 20px; margin: 16px 0 0; color: #aeb5bd; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .grand-auth-status[data-kind="error"] { color: #ff9b9b; }
 .grand-auth-status[data-kind="success"] { color: #94e5ad; }
-.grand-auth-footnote { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid #34313a; color: #8f929c; font-size: 10px; line-height: 1.55; }
-.grand-account-session { display: flex; align-items: center; gap: 13px; padding: 15px; border: 1px solid #3a4c40; border-radius: 9px; background: #1a2821; }
+.grand-auth-warning {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 18px;
+  padding: 11px 13px;
+  border: 1px solid rgba(217, 173, 88, .25);
+  border-left: 3px solid #d9ad58;
+  border-radius: 7px;
+  background: rgba(217, 173, 88, .09);
+  color: #d1c4ad;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.grand-account-session { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; padding: 15px; border: 1px solid #3a4c40; border-radius: 9px; background: #1a2821; }
 .grand-account-avatar { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 50%; background: #3a3428; color: #f3c77b; font-size: 22px; }
 .grand-account-session-copy { display: grid; gap: 3px; min-width: 0; flex: 1; }
 .grand-account-session-copy span { color: #92a89a; font-size: 8px; font-weight: 900; letter-spacing: 1.5px; }
