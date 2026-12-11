@@ -146,7 +146,7 @@
         button.setAttribute('aria-selected', String(active));
       });
     }
-    setStatus(activeTab === 'register' ? 'Create an account with a username and password. No email is requested.' : 'Sign in with your TF2GRAND username and password.', 'info');
+    setStatus(activeTab === 'register' ? 'Create an account with a username and password.' : 'Sign in with your TF2GRAND username and password.', 'info');
   }
 
   function renderSignedInPanel() {
@@ -162,7 +162,7 @@
       if (role) role.textContent = session.record.role;
       setStatus(
         session.record.legacyMigrationComplete
-          ? 'Your account is connected. A legacy save has been imported; the games still use browser storage until the shared-economy upgrade is installed.'
+          ? 'Your account is connected. A legacy save has been imported; the games still use browser storage until the shared-economy upgrade is installed. \n To put it simpy, do not use this for now.'
           : "Your account is connected. You can import this browser\'s previous TF2GRAND save below.",
         'info'
       );
