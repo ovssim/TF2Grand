@@ -1,11 +1,8 @@
-// TF2GRAND one-time import of a player's legacy browser-local save.
-// The route is authenticated and writes through the server-side app API.
-// Browser data is user-editable and must be treated as an unverified import.
+
 
 routerAdd("POST", "/api/tf2grand/migrate-legacy", function (e) {
 
-  // PocketBase runs each route handler in an isolated JS context.
-  // Keep these helpers inside the handler so they are defined at request time.
+
   function tf2grandNumber(value, label, maxValue) {
     var number = Number(value);
     if (!isFinite(number) || number < 0 || Math.floor(number) !== number || number > maxValue) {
@@ -47,7 +44,6 @@ routerAdd("POST", "/api/tf2grand/migrate-legacy", function (e) {
     throw new BadRequestError("A maximum of 2,500 legacy backpack items can be imported at once.");
   }
 
-  // Validate and normalize the complete payload before opening the transaction.
   var normalized = [];
   for (var i = 0; i < items.length; i++) {
     var raw = items[i];
