@@ -1,0 +1,768 @@
+/* TF2GRAND server-backed Coinflip UI
+ * Requires script.js, pocketbase-config.js, account.js, and the server Coinflip hooks.
+ * Coinflip inventory, previews, outcomes, reservations, and item transfers come from PocketBase.
+ */
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const API_ROOT = String(window.TF2GRAND_POCKETBASE_URL || 'http://127.0.0.1:8090').replace(/\/+$/, '');
+  const TRACKED_KEY = 'tf2grand_coinflip_challenges_v1';
+  const state = {
+    mode: 'bot',
+    choice: 'heads',
+    botName: 'FishBot',
+    options: null,
+    wallet: null,
+    preview: null,
+    previewLoading: false,
+    walletLoading: false,
+    busy: false,
+    selectedIds: new Set(),
+    challenges: [],
+    trackedIds: readTrackedIds(),
+    pollTimer: null,
+    previewSerial: 0,
+    initialized: false
+  };
+
+  function getSession() {
+    return window.TF2GRAND_ACCOUNT && typeof window.TF2GRAND_ACCOUNT.getSession === 'function'
+      ? window.TF2GRAND_ACCOUNT.getSession()
+      : null;
+  }
+
+  function requestId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    return 'cf-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function readTrackedIds() {
+    try {
+      const value = JSON.parse(localStorage.getItem(TRACKED_KEY) || '[]');
+      return Array.isArray(value) ? value.filter((id) => typeof id === 'string' && id.length < 100) : [];
+    } catch (_) { return []; }
+  }
+
+  function saveTrackedIds() {
+    try { localStorage.setItem(TRACKED_KEY, JSON.stringify([...new Set(state.trackedIds)])); } catch (_) {}
+  }
+
+  function addTrackedId(id) {
+    state.trackedIds = [...new Set([...state.trackedIds, id])];
+    saveTrackedIds();
+  }
+
+  function removeTrackedId(id) {
+    state.trackedIds = state.trackedIds.filter((entry) => entry !== id);
+    saveTrackedIds();
+  }
+
+  function apiError(payload, fallback) {
+    if (payload && payload.data && typeof payload.data === 'object') {
+      const details = Object.values(payload.data).map((entry) => entry && (entry.message || entry.code)).filter(Boolean);
+      if (details.length) return details.join(' ');
+    }
+    return payload && payload.message ? String(payload.message) : fallback;
+  }
+
+  async function api(path, method = 'GET', body) {
+    const session = getSession();
+    if (!session || !session.token) throw new Error('Sign in to your TF2GRAND account to use server-backed Coinflip.');
+    const headers = { Accept: 'application/json', Authorization: 'Bearer ' + session.token };
+    const options = { method, headers, cache: 'no-store' };
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+    let response;
+    try { response = await fetch(API_ROOT + path, options); }
+    catch (_) { throw new Error('Cannot reach PocketBase. Make sure the TF2GRAND server is running and the configured address is correct.'); }
+    let payload = null;
+    try { payload = await response.json(); } catch (_) {}
+    if (!response.ok) {
+      const error = new Error(apiError(payload, 'Request failed (' + response.status + ').'));
+      error.status = response.status;
+      error.payload = payload;
+      throw error;
+    }
+    return payload || {};
+  }
+
+  function moneyFromCents(cents) {
+    const value = Number(cents || 0) / 100;
+    return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function money(value) {
+    return Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function setStatus(message, kind = 'info') {
+    const node = $('coinflip-status');
+    if (node) {
+      node.textContent = String(message || '');
+      node.dataset.serverState = kind;
+    }
+    const live = $('cf-account-message');
+    if (live) {
+      live.textContent = String(message || '');
+      live.dataset.kind = kind;
+    }
+  }
+
+  function createEl(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function imageFor(item, className) {
+    if (typeof window.itemImage === 'function') {
+      try { return window.itemImage(item, className || ''); } catch (_) {}
+    }
+    const img = createEl('img', className || '');
+    img.alt = String(item.name || 'Item');
+    img.loading = 'eager';
+    if (item.image) img.src = String(item.image);
+    return img;
+  }
+
+  function quality(item) {
+    const known = ['common', 'rare', 'top', 'voro', 'strange', 'unusual', 'legendary', 'mythical', 'genuine', 'vintage', 'collector', 'haunted'];
+    const value = String(item.rarity || 'common').toLowerCase();
+    return known.includes(value) ? value : 'common';
+  }
+
+  function isPure(item) {
+    const name = String(item.name || '').trim().toLowerCase();
+    return /^(max's severed head|earbuds|mann co\. supply crate key|refined metal)$/.test(name) || String(item.rarity || '').toLowerCase() === 'pure';
+  }
+
+  function eligible(item) {
+    return Boolean(item && item.id && !item.favorite && !item.reserved && !isPure(item) && Number(item.price) > 0);
+  }
+
+  function availableItems() {
+    const list = state.wallet && Array.isArray(state.wallet.inventory) ? state.wallet.inventory : [];
+    return list.filter(eligible).sort((a, b) => Number(b.price) - Number(a.price));
+  }
+
+  function selectedIds() { return [...state.selectedIds]; }
+
+  function selectedItems() {
+    const byId = new Map(availableItems().map((item) => [item.id, item]));
+    return selectedIds().map((id) => byId.get(id)).filter(Boolean);
+  }
+
+  function selectedValueCents() {
+    return state.preview && Number.isFinite(Number(state.preview.wagerAmountCents))
+      ? Number(state.preview.wagerAmountCents)
+      : 0;
+  }
+
+  function modeMarkup() {
+    const wrapper = createEl('div', 'cf-account-controls');
+    wrapper.id = 'cf-account-controls';
+    wrapper.innerHTML = `
+      <div class="cf-account-mode-row">
+        <div class="cf-account-mode-copy"><span class="cf-account-eyebrow">MATCH TYPE</span><strong>CHOOSE YOUR OPPONENT</strong><small>Server-resolved matches · Account-owned items</small></div>
+        <div class="cf-account-mode-buttons" role="group" aria-label="Coinflip opponent type">
+          <button type="button" data-cf-mode="bot" aria-pressed="true">BOT MATCH</button>
+          <button type="button" data-cf-mode="player" aria-pressed="false">PLAYER MATCH</button>
+        </div>
+      </div>
+      <div class="cf-account-settings">
+        <label class="cf-account-bot-picker" id="cf-account-bot-picker">BOT OPPONENT<select id="cf-account-bot-select" class="site-input"><option>FishBot</option></select></label>
+        <div class="cf-account-choice"><span>YOUR SIDE</span><div role="group" aria-label="Choose heads or tails"><button type="button" data-cf-choice="heads" aria-pressed="true">★ HEADS</button><button type="button" data-cf-choice="tails" aria-pressed="false">✕ TAILS</button></div></div>
+        <div class="cf-account-rules" id="cf-account-rules">FishBot's reward is generated by the server and targets 75–125% of your item wager.</div>
+      </div>
+      <p class="cf-account-message" id="cf-account-message" role="status" aria-live="polite">Connect your account to load your server-owned backpack.</p>`;
+    return wrapper;
+  }
+
+  function challengeBoardMarkup() {
+    const board = createEl('section', 'cf-challenge-board');
+    board.id = 'cf-challenge-board';
+    board.innerHTML = `
+      <div class="cf-challenge-head"><div><span class="cf-account-eyebrow">LIVE MATCHMAKING</span><h4>OPEN PLAYER CHALLENGES</h4><p>Player matches require equal item values. Challenges expire after two minutes.</p></div><button type="button" class="theme-btn" id="cf-refresh-challenges">REFRESH</button></div>
+      <div class="cf-challenge-list" id="cf-challenge-list"><div class="duel-empty">Loading open challenges…</div></div>`;
+    return board;
+  }
+
+  function injectUI() {
+    const section = $('coinflip-section');
+    if (!section || $('cf-account-controls')) return Boolean(section);
+    const header = section.querySelector('.game-mode-header');
+    const inventoryPanel = section.querySelector('.coinflip-inventory-panel');
+    if (!header || !inventoryPanel) return false;
+    header.insertAdjacentElement('afterend', modeMarkup());
+    inventoryPanel.insertAdjacentElement('afterend', challengeBoardMarkup());
+    const botSelect = $('cf-account-bot-select');
+    if (botSelect) botSelect.addEventListener('change', () => {
+      state.botName = botSelect.value;
+      const rival = $('coinflip-rival-name');
+      if (rival && state.mode === 'bot') rival.textContent = state.botName.toUpperCase();
+    });
+    $('cf-account-controls').querySelectorAll('[data-cf-mode]').forEach((button) => {
+      button.addEventListener('click', () => setMode(button.dataset.cfMode));
+    });
+    $('cf-account-controls').querySelectorAll('[data-cf-choice]').forEach((button) => {
+      button.addEventListener('click', () => setChoice(button.dataset.cfChoice));
+    });
+    $('cf-refresh-challenges').addEventListener('click', () => refreshChallenges(true));
+    const search = $('coinflip-search');
+    if (search) search.addEventListener('input', renderServerUI);
+    const clear = $('coinflip-clear-btn');
+    if (clear) {
+      clear.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        state.selectedIds.clear();
+        state.preview = null;
+        renderServerUI();
+        refreshPreview();
+      }, true);
+    }
+    const flipButton = $('coinflip-btn');
+    if (flipButton) flipButton.onclick = startSelectedMatch;
+    return true;
+  }
+
+  function setMode(mode) {
+    state.mode = mode === 'player' ? 'player' : 'bot';
+    const controls = $('cf-account-controls');
+    if (controls) controls.querySelectorAll('[data-cf-mode]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.cfMode === state.mode));
+    });
+    const botPicker = $('cf-account-bot-picker');
+    if (botPicker) botPicker.hidden = state.mode !== 'bot';
+    const rules = $('cf-account-rules');
+    if (rules) rules.textContent = state.mode === 'bot'
+      ? 'The server creates FishBot’s reward, targeting 75–125% of your item wager.'
+      : 'Create a public challenge. The accepting player must wager items with exactly the same total value. No fee is currently charged.';
+    const rival = $('coinflip-rival-name');
+    if (rival) rival.textContent = state.mode === 'bot' ? state.botName.toUpperCase() : 'PLAYER MATCH';
+    const board = $('cf-challenge-board');
+    if (board) board.hidden = state.mode !== 'player';
+    const headerText = document.querySelector('#coinflip-section .game-mode-header p');
+    if (headerText) headerText.textContent = state.mode === 'bot'
+      ? 'Wager account-owned backpack items against a server-controlled bot. The server generates the reward and decides the coin result.'
+      : 'Create or accept a public player challenge. Both players wager items with exactly equal server-calculated value; the winner receives both wagers.';
+    const rewardCaption = document.querySelector('#coinflip-section .bot-combatant .coinflip-stakes-caption');
+    if (rewardCaption) rewardCaption.firstChild.textContent = state.mode === 'bot' ? 'BOT REWARD ' : 'OPPONENT WAGER ' ;
+    const headLabel = document.querySelector('#coinflip-section #coin .head span');
+    const tailLabel = document.querySelector('#coinflip-section #coin .tail span');
+    if (headLabel) headLabel.textContent = 'HEADS';
+    if (tailLabel) tailLabel.textContent = 'TAILS';
+    const fairness = document.querySelector('#coinflip-section .tiny-fairness');
+    if (fairness) fairness.textContent = 'Server-generated 50/50 result';
+    const button = $('coinflip-btn');
+    if (button) button.textContent = state.mode === 'bot' ? '◉ FLIP VS BOT' : '＋ CREATE PLAYER CHALLENGE';
+    renderServerUI();
+    if (state.mode === 'player') refreshChallenges(false);
+  }
+
+  function setChoice(choice) {
+    state.choice = choice === 'tails' ? 'tails' : 'heads';
+    const controls = $('cf-account-controls');
+    if (controls) controls.querySelectorAll('[data-cf-choice]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.cfChoice === state.choice));
+    });
+  }
+
+  function renderMiniCard(item) {
+    const card = createEl('div', 'duel-stake-item ' + quality(item));
+    card.appendChild(imageFor(item));
+    card.append(createEl('div', 'duel-stake-name', item.name || 'Unknown item'));
+    card.append(createEl('strong', 'duel-stake-price', '⛃ ' + money(item.price)));
+    return card;
+  }
+
+  function renderServerUI() {
+    const list = $('coinflip-item-list');
+    const selectedPanel = $('coinflip-selected-items');
+    if (!list || !selectedPanel) return;
+    const session = getSession();
+    const migrated = Boolean(session && session.record && session.record.legacyMigrationComplete);
+    const search = String(($('coinflip-search') && $('coinflip-search').value) || '').trim().toLowerCase();
+    const items = availableItems();
+    const visible = items.filter((item) => String(item.name || '').toLowerCase().includes(search));
+    const fragment = document.createDocumentFragment();
+
+    if (!session) {
+      fragment.appendChild(createEl('div', 'empty-small', 'Sign in to use account-backed Coinflip.'));
+    } else if (!migrated) {
+      fragment.appendChild(createEl('div', 'empty-small', 'Import your legacy save before using account-backed Coinflip.'));
+    } else if (state.walletLoading) {
+      fragment.appendChild(createEl('div', 'empty-small', 'Loading your server-owned backpack…'));
+    } else if (!visible.length) {
+      fragment.appendChild(createEl('div', 'empty-small', items.length ? 'No matching items.' : 'No available, unreserved items. Favorites and Pure cannot be wagered.'));
+    }
+
+    if (session && migrated && !state.walletLoading) visible.forEach((item) => {
+      const selected = state.selectedIds.has(item.id);
+      const card = createEl('button', 'duel-inventory-item ' + quality(item) + (selected ? ' selected' : ''));
+      card.type = 'button';
+      card.disabled = state.busy;
+      card.setAttribute('aria-pressed', String(selected));
+      card.appendChild(imageFor(item));
+      card.append(createEl('span', 'duel-inventory-name', item.name), createEl('strong', 'duel-inventory-price', '⛃ ' + money(item.price)));
+      card.appendChild(createEl('span', 'duel-inventory-check', selected ? '✓' : '+'));
+      card.addEventListener('click', () => toggleItem(item.id));
+      fragment.appendChild(card);
+    });
+    list.replaceChildren(fragment);
+
+    const picked = selectedItems();
+    const selectedFragment = document.createDocumentFragment();
+    if (picked.length) picked.forEach((item) => selectedFragment.appendChild(renderMiniCard(item)));
+    else selectedFragment.appendChild(createEl('div', 'duel-empty', 'Select items from your account backpack below'));
+    selectedPanel.replaceChildren(selectedFragment);
+
+    const total = state.preview ? Number(state.preview.wagerAmountCents || 0) / 100 : 0;
+    if ($('coinflip-wager-value')) $('coinflip-wager-value').textContent = '⛃ ' + money(total);
+    if ($('coinflip-wager-count')) $('coinflip-wager-count').textContent = picked.length + ' ITEMS';
+    if ($('coinflip-selection-label')) $('coinflip-selection-label').textContent = picked.length + ' SELECTED';
+    if ($('coinflip-bot-items') && state.mode === 'bot' && !state.busy) {
+      $('coinflip-bot-items').replaceChildren(createEl('div', 'duel-empty', 'The server generates the bot reward after the match is resolved.'));
+    }
+    if ($('coinflip-bot-value') && !state.busy) $('coinflip-bot-value').textContent = state.mode === 'bot' ? '75–125%' : 'EQUAL VALUE';
+    if ($('coinflip-bot-count') && !state.busy) $('coinflip-bot-count').textContent = state.mode === 'bot' ? 'SERVER REWARD' : 'MATCHED ITEMS';
+    const rival = $('coinflip-rival-name');
+    if (rival) rival.textContent = state.mode === 'bot' ? state.botName.toUpperCase() : 'PLAYER MATCH';
+    const board = $('cf-challenge-board');
+    if (board) board.hidden = state.mode !== 'player';
+    const headerText = document.querySelector('#coinflip-section .game-mode-header p');
+    if (headerText) headerText.textContent = state.mode === 'bot'
+      ? 'Wager account-owned backpack items against a server-controlled bot. The server generates the reward and decides the coin result.'
+      : 'Create or accept a public player challenge. Both players wager items with exactly equal server-calculated value; the winner receives both wagers.';
+    const rewardCaption = document.querySelector('#coinflip-section .bot-combatant .coinflip-stakes-caption');
+    if (rewardCaption) rewardCaption.firstChild.textContent = state.mode === 'bot' ? 'BOT REWARD ' : 'OPPONENT WAGER ' ;
+    const headLabel = document.querySelector('#coinflip-section #coin .head span');
+    const tailLabel = document.querySelector('#coinflip-section #coin .tail span');
+    if (headLabel) headLabel.textContent = 'HEADS';
+    if (tailLabel) tailLabel.textContent = 'TAILS';
+    const fairness = document.querySelector('#coinflip-section .tiny-fairness');
+    if (fairness) fairness.textContent = 'Server-generated 50/50 result';
+    const button = $('coinflip-btn');
+    const canUse = Boolean(session && migrated && state.wallet && state.preview && picked.length > 0 && !state.previewLoading && !state.busy);
+    if (button) {
+      button.disabled = !canUse;
+      button.textContent = state.mode === 'bot' ? '◉ FLIP VS BOT' : '＋ CREATE PLAYER CHALLENGE';
+    }
+    if ($('coinflip-clear-btn')) $('coinflip-clear-btn').disabled = state.busy || picked.length === 0;
+    const reservedCount = state.wallet && Array.isArray(state.wallet.reservedItems) ? state.wallet.reservedItems.length : 0;
+    const message = $('cf-account-message');
+    if (message && session && migrated && !state.busy) {
+      message.textContent = 'Account backpack: ' + items.length + ' available item(s), ' + reservedCount + ' reserved. Wager value is calculated by PocketBase.';
+    }
+  }
+
+  async function toggleItem(id) {
+    if (state.busy) return;
+    if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+    else {
+      if (state.selectedIds.size >= Number(state.options && state.options.maxItemsPerWager || 20)) {
+        setStatus('You can wager up to ' + Number(state.options.maxItemsPerWager || 20) + ' items.', 'error');
+        return;
+      }
+      state.selectedIds.add(id);
+    }
+    state.preview = null;
+    renderServerUI();
+    await refreshPreview();
+  }
+
+  async function refreshPreview() {
+    const serial = ++state.previewSerial;
+    const ids = selectedIds();
+    if (!ids.length) {
+      state.preview = null;
+      state.previewLoading = false;
+      renderServerUI();
+      return;
+    }
+    state.previewLoading = true;
+    renderServerUI();
+    try {
+      const result = await api('/api/tf2grand/coinflip/preview', 'POST', { itemIds: ids });
+      if (serial !== state.previewSerial) return;
+      state.preview = result;
+      setStatus('Server preview: ' + result.itemCount + ' item(s), ⛃ ' + money(result.wagerAmount), 'success');
+    } catch (error) {
+      if (serial !== state.previewSerial) return;
+      state.preview = null;
+      setStatus(error.message, 'error');
+    } finally {
+      if (serial === state.previewSerial) {
+        state.previewLoading = false;
+        renderServerUI();
+        renderChallengeList();
+      }
+    }
+  }
+
+  async function refreshWallet(showStatus = false) {
+    if (state.walletLoading) return state.wallet;
+    state.walletLoading = true;
+    renderServerUI();
+    try {
+      state.wallet = await api('/api/tf2grand/wallet', 'GET');
+      const allowed = new Set(availableItems().map((item) => item.id));
+      state.selectedIds = new Set([...state.selectedIds].filter((id) => allowed.has(id)));
+      state.preview = null;
+      if (state.selectedIds.size) await refreshPreview();
+      if (showStatus) setStatus('Account backpack refreshed from PocketBase.', 'success');
+      return state.wallet;
+    } catch (error) {
+      state.wallet = null;
+      state.selectedIds.clear();
+      state.preview = null;
+      setStatus(error.message, 'error');
+      throw error;
+    } finally {
+      state.walletLoading = false;
+      renderServerUI();
+    }
+  }
+
+  async function loadOptions() {
+    state.options = await api('/api/tf2grand/coinflip/options', 'GET');
+    const select = $('cf-account-bot-select');
+    if (select) {
+      select.replaceChildren();
+      const readableNames = (state.options.botNames || []).filter((name) => typeof name === 'string' && name.trim() && !/[ÃÂ�]/.test(name));
+      readableNames.forEach((name) => {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        select.appendChild(option);
+      });
+      if (!readableNames.includes(state.botName)) state.botName = readableNames.includes('FishBot') ? 'FishBot' : (readableNames[0] || 'FishBot');
+      select.value = state.botName;
+    }
+    if ($('coinflip-rival-name')) $('coinflip-rival-name').textContent = state.botName.toUpperCase();
+  }
+
+  async function refreshChallenges(showStatus = false) {
+    if (state.mode !== 'player' && !showStatus) return;
+    try {
+      const response = await api('/api/tf2grand/coinflip/player-challenges', 'GET');
+      state.challenges = Array.isArray(response.challenges) ? response.challenges : [];
+      const ownIds = state.challenges.filter((challenge) => challenge.isMine).map((challenge) => challenge.id);
+      state.trackedIds = [...new Set([...state.trackedIds, ...ownIds])];
+      saveTrackedIds();
+      renderChallengeList();
+      await pollTrackedChallenges();
+      if (showStatus) setStatus('Open player challenges refreshed.', 'success');
+    } catch (error) {
+      renderChallengeError(error.message);
+      if (showStatus) setStatus(error.message, 'error');
+    }
+  }
+
+  function renderChallengeError(message) {
+    const list = $('cf-challenge-list');
+    if (list) list.replaceChildren(createEl('div', 'empty-small', message));
+  }
+
+  function renderChallengeList() {
+    const list = $('cf-challenge-list');
+    if (!list) return;
+    const fragment = document.createDocumentFragment();
+    if (!state.challenges.length) {
+      fragment.appendChild(createEl('div', 'duel-empty', 'No open player challenges right now. Create one or refresh the board.'));
+      list.replaceChildren(fragment);
+      return;
+    }
+    const myId = getSession() && getSession().record ? getSession().record.id : '';
+    state.challenges.forEach((challenge) => {
+      const row = createEl('article', 'cf-challenge-row');
+      const copy = createEl('div', 'cf-challenge-row-copy');
+      const who = challenge.isMine ? 'YOUR CHALLENGE' : String(challenge.creatorUsername || 'TF2GRAND PLAYER');
+      copy.append(createEl('strong', '', who), createEl('span', '', moneyFromCents(challenge.wagerAmountCents) + ' coins of items · ' + String(challenge.creatorChoice || '').toUpperCase()));
+      const count = Array.isArray(challenge.items) ? challenge.items.length : 0;
+      copy.appendChild(createEl('small', '', count + ' wager item(s) · expires ' + new Date(challenge.expiresAt).toLocaleTimeString()));
+      row.appendChild(copy);
+      if (challenge.isMine) {
+        const cancel = createEl('button', 'theme-btn danger cf-challenge-action', 'CANCEL');
+        cancel.type = 'button';
+        cancel.disabled = state.busy;
+        cancel.addEventListener('click', () => cancelChallenge(challenge.id));
+        row.appendChild(cancel);
+      } else {
+        const matchValue = selectedValueCents();
+        const matches = state.preview && matchValue === Number(challenge.wagerAmountCents);
+        const accept = createEl('button', 'cta-btn compact cf-challenge-action', matches ? 'ACCEPT' : 'SELECT EQUAL VALUE');
+        accept.type = 'button';
+        accept.disabled = state.busy || !matches || !state.selectedIds.size;
+        accept.title = matches ? 'Accept this challenge with your selected items.' : 'Select items whose server-calculated value exactly matches this wager.';
+        accept.addEventListener('click', () => acceptChallenge(challenge.id));
+        row.appendChild(accept);
+      }
+      fragment.appendChild(row);
+    });
+    list.replaceChildren(fragment);
+  }
+
+  async function pollTrackedChallenges() {
+    const remaining = [];
+    for (const id of state.trackedIds) {
+      try {
+        const response = await api('/api/tf2grand/coinflip/player-challenges/' + encodeURIComponent(id), 'GET');
+        const match = response.match || {};
+        if (match.status === 'open' || match.status === 'matched' || match.status === 'settling') {
+          remaining.push(id);
+        } else if (match.status === 'completed') {
+          const session = getSession();
+          const won = Boolean(session && match.winner === session.record.id);
+          setStatus('Your player challenge finished: ' + String(match.result || '').toUpperCase() + ' — ' + (won ? 'YOU WON' : 'YOU LOST') + '.', won ? 'success' : 'info');
+          await refreshWallet(false);
+        } else if (match.status === 'cancelled' || match.status === 'expired') {
+          setStatus('Your Coinflip challenge was ' + match.status + '. Reserved items have been released.', 'info');
+          await refreshWallet(false);
+        } else {
+          remaining.push(id);
+        }
+      } catch (error) {
+        // A missing/deleted record or permission failure should not discard the tracked ID.
+        remaining.push(id);
+      }
+    }
+    state.trackedIds = [...new Set(remaining)];
+    saveTrackedIds();
+  }
+
+  async function createPlayerChallenge() {
+    const ids = selectedIds();
+    if (!ids.length || !state.preview || state.previewLoading) throw new Error('Select at least one eligible item first.');
+    state.busy = true;
+    renderServerUI();
+    setStatus('Creating your player challenge and reserving the selected items…');
+    try {
+      const response = await api('/api/tf2grand/coinflip/player-challenges', 'POST', {
+        itemIds: ids,
+        choice: state.choice,
+        requestId: requestId()
+      });
+      const match = response.match || {};
+      if (match.id) addTrackedId(match.id);
+      state.selectedIds.clear();
+      state.preview = null;
+      await refreshWallet(false);
+      await refreshChallenges(false);
+      setStatus('Challenge posted. Your selected items are reserved for 2 minutes while another player joins.', 'success');
+    } catch (error) {
+      setStatus(error.message, 'error');
+    } finally {
+      state.busy = false;
+      renderServerUI();
+      renderChallengeList();
+    }
+  }
+
+  async function cancelChallenge(id) {
+    state.busy = true;
+    renderServerUI();
+    try {
+      await api('/api/tf2grand/coinflip/player-challenges/' + encodeURIComponent(id) + '/cancel', 'POST', {});
+      removeTrackedId(id);
+      await refreshWallet(false);
+      await refreshChallenges(false);
+      setStatus('Challenge cancelled. Its reserved items are available again.', 'success');
+    } catch (error) {
+      setStatus(error.message, 'error');
+    } finally {
+      state.busy = false;
+      renderServerUI();
+      renderChallengeList();
+    }
+  }
+
+  async function acceptChallenge(id) {
+    const ids = selectedIds();
+    if (!ids.length || !state.preview) {
+      setStatus('Select items whose value matches the challenge before accepting.', 'error');
+      return;
+    }
+    state.busy = true;
+    renderServerUI();
+    setStatus('Submitting your equal-value wager. The server is resolving the match…');
+    try {
+      const response = await api('/api/tf2grand/coinflip/player-challenges/' + encodeURIComponent(id) + '/accept', 'POST', { itemIds: ids });
+      const match = response.match || {};
+      await animateCoin(match.result || response.result);
+      state.selectedIds.clear();
+      state.preview = null;
+      await refreshWallet(false);
+      await refreshChallenges(false);
+      setStatus((response.playerWon ? 'YOU WON' : 'YOU LOST') + ' the player Coinflip. Result: ' + String(response.result || match.result || '').toUpperCase() + '.', response.playerWon ? 'success' : 'info');
+    } catch (error) {
+      setStatus(error.message, 'error');
+      if (error.status === 410) await refreshWallet(false);
+    } finally {
+      state.busy = false;
+      renderServerUI();
+      renderChallengeList();
+    }
+  }
+
+  function animateCoin(result) {
+    return new Promise((resolve) => {
+      const coin = $('coin');
+      const station = $('coin-container');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const finalResult = result === 'tails' ? 'tails' : 'heads';
+      if (!coin || !station || reduced) {
+        if (coin) coin.style.transform = finalResult === 'tails' ? 'rotateY(180deg)' : 'rotateY(0deg)';
+        resolve();
+        return;
+      }
+      station.classList.remove('coin-airborne', 'coin-settled');
+      coin.style.transition = 'none';
+      coin.style.transform = 'rotateY(0deg)';
+      void coin.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        station.classList.add('coin-airborne');
+        coin.style.transition = 'transform 2950ms cubic-bezier(.11,.32,.19,1)';
+        const turns = 5;
+        coin.style.transform = 'rotateY(' + (turns * 360 + (finalResult === 'tails' ? 180 : 0)) + 'deg)';
+        window.setTimeout(() => {
+          station.classList.remove('coin-airborne');
+          station.classList.add('coin-settled');
+          window.setTimeout(resolve, 230);
+        }, 2950);
+      }));
+    });
+  }
+
+  async function playBotMatch() {
+    const ids = selectedIds();
+    if (!ids.length || !state.preview || state.previewLoading) throw new Error('Select at least one eligible item first.');
+    state.busy = true;
+    renderServerUI();
+    setStatus('The server is resolving your match against ' + state.botName + '…');
+    try {
+      const response = await api('/api/tf2grand/coinflip/bot/play', 'POST', {
+        itemIds: ids,
+        choice: state.choice,
+        botName: state.botName,
+        requestId: requestId()
+      });
+      const match = response.match || {};
+      const result = response.result || match.result;
+      const session = getSession();
+      const playerWon = typeof response.playerWon === 'boolean'
+        ? response.playerWon
+        : Boolean(session && match.winner === session.record.id);
+      await animateCoin(result);
+      const rivalName = response.botName || match.botName || state.botName;
+      if ($('coinflip-rival-name')) $('coinflip-rival-name').textContent = rivalName.toUpperCase();
+      const prizeItems = Array.isArray(response.rewardItems) ? response.rewardItems : (Array.isArray(match.botRewardItems) ? match.botRewardItems : []);
+      const prizePanel = $('coinflip-bot-items');
+      if (prizePanel) {
+        const fragment = document.createDocumentFragment();
+        if (prizeItems.length) prizeItems.forEach((item) => fragment.appendChild(renderMiniCard(item)));
+        else fragment.appendChild(createEl('div', 'duel-empty', playerWon ? 'No catalog items were needed for this reward.' : 'No reward items on this result.'));
+        const rewardCoins = Number(response.rewardCoinsCents || match.botRewardCoinsCents || 0);
+        if (playerWon && rewardCoins > 0) fragment.appendChild(createEl('div', 'duel-stake-item duel-stake-coins', '⛃ ' + moneyFromCents(rewardCoins) + ' coins'));
+        prizePanel.replaceChildren(fragment);
+      }
+      if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = '⛃ ' + moneyFromCents(response.rewardAmountCents || match.opponentWagerAmountCents || 0);
+      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = prizeItems.length + ' ITEMS';
+      state.selectedIds.clear();
+      state.preview = null;
+      await refreshWallet(false);
+      setStatus(String(result || '').toUpperCase() + ' — ' + (playerWon ? 'VICTORY!' : 'DEFEAT.'), playerWon ? 'success' : 'info');
+    } catch (error) {
+      setStatus(error.message, 'error');
+      try { await refreshWallet(false); } catch (_) {}
+    } finally {
+      state.busy = false;
+      renderServerUI();
+    }
+  }
+
+  async function startSelectedMatch() {
+    if (state.busy) return;
+    const session = getSession();
+    if (!session) {
+      setStatus('Sign in to your TF2GRAND account before playing account-backed Coinflip.', 'error');
+      return;
+    }
+    if (!session.record || !session.record.legacyMigrationComplete) {
+      setStatus('Import your legacy save before playing account-backed Coinflip.', 'error');
+      return;
+    }
+    try {
+      if (state.mode === 'bot') await playBotMatch();
+      else await createPlayerChallenge();
+    } catch (error) {
+      setStatus(error.message, 'error');
+    }
+  }
+
+  async function loadAccountData() {
+    const session = getSession();
+    if (!session) {
+      state.wallet = null;
+      state.options = null;
+      state.selectedIds.clear();
+      state.preview = null;
+      renderServerUI();
+      setStatus('Sign in to load your account-owned Coinflip backpack.', 'info');
+      return;
+    }
+    if (!session.record || !session.record.legacyMigrationComplete) {
+      state.wallet = null;
+      renderServerUI();
+      setStatus('Import your previous browser save before using account-backed Coinflip.', 'info');
+      return;
+    }
+    try {
+      await loadOptions();
+      await refreshWallet(false);
+      await refreshChallenges(false);
+      setStatus('Connected to your account-owned Coinflip inventory.', 'success');
+    } catch (error) {
+      setStatus(error.message, 'error');
+    }
+  }
+
+  function init() {
+    if (state.initialized) return;
+    if (!injectUI()) return;
+    state.initialized = true;
+    // Override the legacy browser-local Coinflip entry point. Its local random
+    // outcome is no longer reachable through the Flip button.
+    window.coinflipItem = startSelectedMatch;
+    window.renderCoinflipSelection = renderServerUI;
+    if ($('coinflip-btn')) $('coinflip-btn').onclick = startSelectedMatch;
+    if ($('coinflip-search')) $('coinflip-search').addEventListener('input', renderServerUI);
+    setMode('bot');
+    setChoice('heads');
+    loadAccountData();
+    window.addEventListener('tf2grand:accountchange', loadAccountData);
+    window.addEventListener('focus', () => {
+      if (state.mode === 'player' || state.trackedIds.length) refreshChallenges(false);
+      if (getSession()) refreshWallet(false).catch(() => {});
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && getSession()) {
+        refreshWallet(false).catch(() => {});
+        refreshChallenges(false);
+      }
+    });
+    state.pollTimer = window.setInterval(() => {
+      if (!document.hidden && getSession() && (state.mode === 'player' || state.trackedIds.length)) refreshChallenges(false);
+    }, 8000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();
