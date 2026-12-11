@@ -1042,23 +1042,7 @@
         {  "name": "Arcana Virtual Viewfinder",  "rarity": "mythical",  "price": 36000,  "weight": 1000, "image":  "images/items/IMG_0737.webp", "paint": "#32CD32" }
       ]
     },
-{
-  "id": "g",
-  "name": "g",
-  "price": 10000,
-  "image": "images/cases/Smissmas.webp",
-  "items": [
-    {  "name": "๖ۣۜξ͜͡кєνιη ѕυρєяຕαякєт", "rarity": "legendary", "price": 1, "weight": 1, "image": "images/items/p8.png", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "Glusix (ref connoisseur)", "rarity": "mythical", "price": 1, "weight": 1, "image": "images/items/p9.png", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "William_The_Minecraft_Kid", "rarity": "rare", "price": 1, "weight": 1, "image": "images/items/p1.png", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "kybes", "rarity": "top", "price": 1, "weight": 1, "image": "images/items/p2.png", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "lexzach", "rarity": "collector", "price": 1, "weight": 1, "image": "images/items/p7.png", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "Red (But jollier?)", "rarity": "voro", "price": 1, "weight": 1, "image": "images/items/p6.png", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "avach", "rarity": "", "price": 1, "weight": 1, "image": "images/items/p4.png", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "sadg", "rarity": "genuine", "price": 1, "weight": 1, "image": "images/items/p5.png", "paint": "", "spell": "", "sheen": "" },
-    {  "name": "Exaki Claus", "rarity": "strange", "price": 1, "weight": 1, "image": "images/items/p3.png", "paint": "", "spell": "", "sheen": "" }
-  ]
-},
+
 
         {
       "id": "placeholder",
