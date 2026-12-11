@@ -1,4 +1,4 @@
-/* TF2GRAND: compact Upgrader wager preview; presentation only. */
+
 (() => {
   'use strict';
   function init() {
@@ -48,7 +48,7 @@
       pending = true;
       requestAnimationFrame(compact);
     }
-    // Only observe child insertions/removals. Ignore our own text/style changes.
+
     new MutationObserver(schedule).observe(preview, { childList: true });
     new MutationObserver(schedule).observe(count, { childList: true, characterData: true, subtree: true });
     schedule();
