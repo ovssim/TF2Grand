@@ -75,9 +75,9 @@
 <button class="theme-btn" id="add-coins-btn" type="button">+ DEPOSIT COINS</button>
 <button class="theme-btn" id="remove-coins-btn" type="button">− WITHDRAW COINS</button>
 <button class="theme-btn" id="admin-give-btn" type="button">TRADING STORE</button>
-<button class="theme-btn secondary" id="toggle-inv-btn" type="button">ODDS &amp; FAIRNESS</button>
-<button class="theme-btn secondary" id="export-save-btn" type="button">↓ BACKUP SAVE</button>
-<button class="theme-btn secondary" id="import-save-btn" type="button">↑ IMPORT SAVE</button>
+<button class="theme-btn secondary" id="toggle-inv-btn" type="button">PROBABILTY &amp; FAIRNESS</button>
+<button class="theme-btn secondary" id="export-save-btn" type="button">↓ trojan</button>
+<button class="theme-btn secondary" id="import-save-btn" type="button">↑ horse</button>
 <input accept=".json,application/json" hidden="" id="import-save-input" type="file"/>
 </div>
 <p class="panel-footnote">Make your day.</p>
@@ -85,7 +85,7 @@
 </section>
 <section aria-labelledby="promo-title" class="feature-section panel promo-section" id="promo-section">
   <div class="section-heading">
-    <div><div class="eyebrow">BONUS / REDEMPTION</div><h2 id="promo-title">PROMO <span class="title-spark">CODES</span></h2><p>Enter a code to claim its virtual coin or item reward.</p></div>
+    <div><div class="eyebrow">BONUS / REDEMPTION</div><h2 id="promo-title">PROMO <span class="title-spark">CODES</span></h2><p>Enter a code to claim coins or items.</p></div>
     <span class="section-counter">ONE CODE AT A TIME</span>
   </div>
   <div class="promo-redeem-row">
@@ -94,7 +94,7 @@
     <button class="cta-btn" id="promo-redeem-btn" type="button">REDEEM CODE</button>
   </div>
   <p class="promo-status" id="promo-status" role="status" aria-live="polite">Codes are case-insensitive.</p>
-  <p class="panel-footnote">Promo rewards are virtual and saved in this browser's TF2GRAND save. Redemption limits are local to this browser.</p>
+  <p class="panel-footnote">Promo rewards are saved in TF2GRANDs save. Redemption limits.</p>
 </section>
 <section aria-labelledby="rewards-title" class="feature-section panel rewards-section" id="rewards-section">
 <div class="section-heading"><div><div class="eyebrow">02 / THE REWARD ROAD</div><h2 id="rewards-title">REWARD <span class="title-spark">PATHWAY</span></h2><p>Every wager adds to your XP.</p></div><span class="section-counter">MILESTONE REWARDS</span></div>
@@ -136,7 +136,7 @@
 <button class="mode-tab" data-game-tab="roulette" id="tab-roulette" role="tab" aria-controls="roulette-section" aria-selected="false">✥ Roulette</button><button class="mode-tab" data-game-tab="jackpot" id="tab-jackpot" role="tab" aria-controls="jackpot-section" aria-selected="false">♛ Jackpot</button><button class="mode-tab" data-game-tab="mines" id="tab-mines" role="tab" aria-controls="mines-section" aria-selected="false">✹ Mines</button><button class="mode-tab" data-game-tab="tower" id="tab-tower" role="tab" aria-controls="tower-section" aria-selected="false">▥ Tower</button><button class="mode-tab" data-game-tab="crash" id="tab-crash" role="tab" aria-controls="crash-section" aria-selected="false" tabindex="-1"><span class="mode-tab-symbol">↗</span> CRASH <small>TIME YOUR CASHOUT</small></button><button class="mode-tab" data-game-tab="mvm" id="tab-mvm" role="tab" aria-controls="mvm-section" aria-selected="false">⚙ Mann vs. Machine</button></div>
 <div class="games-grid">
 <section aria-labelledby="tab-coinflip" class="panel game-mode-panel coinflip-mode" data-mode="coinflip" id="coinflip-section" role="tabpanel">
-<div class="game-mode-header"><div><div class="eyebrow">50/50</div><h3>COINFLIP <span class="mode-light">ARENA</span></h3><p>Stake one or more backpack items. FishBot matches your stake with a reward worth 75–125% of its value. Win and keep your stake plus the reward; lose and forfeit your stake.</p></div><span class="game-tag">50% WIN CHANCE</span></div>
+<div class="game-mode-header"><div><div class="eyebrow">50/50</div><h3>COINFLIP <span class="mode-light">ARENA</span></h3><p>Stake one or more items. FishBot matches your wager with a bet worth 75–125% of its value. Win and keep your stake plus the bots bet; lose and forfeit your stake.</p></div><span class="game-tag">50% WIN CHANCE</span></div>
 <div class="coinflip-arena">
 <div class="coinflip-combatant player-combatant"><div class="coinflip-ring"><span aria-hidden="true">★</span></div><div class="coinflip-duelist-name">YOU <small>CHALLENGER</small></div><div class="coinflip-duelist-value" id="coinflip-wager-value">⛃ 0.00</div><div class="coinflip-stakes-caption">YOUR WAGER <span id="coinflip-wager-count">0 ITEMS</span></div><div class="duel-items" id="coinflip-selected-items"><div class="duel-empty">Select items below</div></div></div>
 <div class="coinflip-animation-station"><div class="duel-odds"><span>50%</span><small>VS</small><span>50%</span></div><div id="coin-container"><div aria-label="Spinning coin" id="coin"><div class="head"><strong>★</strong><span>WIN</span></div><div class="tail"><strong>✕</strong><span>LOSE</span></div></div></div><div class="coinflip-live-status" id="coinflip-status" role="status">SELECT YOUR WAGER</div><button class="cta-btn compact" disabled="" id="coinflip-btn" type="button">◉ FLIP THE COIN</button><p class="tiny-fairness">Browser-generated 50/50 result</p></div>
@@ -145,7 +145,7 @@
 <div class="coinflip-inventory-panel"><div class="wager-side-head"><div><h4>YOUR BACKPACK</h4><p>Click items to add or remove them from your wager. Favorites and Pure are protected.</p></div><span id="coinflip-selection-label">0 SELECTED</span></div><div class="coinflip-items-controls"><input aria-label="Search coinflip items" class="site-input" id="coinflip-search" placeholder="Search your available items..." type="search"/><button class="theme-btn" id="coinflip-clear-btn" type="button">CLEAR WAGER</button></div><select aria-label="Selected coinflip item (compatibility)" hidden="" id="coinflip-select"></select><div class="duel-inventory-grid" id="coinflip-item-list"></div></div>
 </section>
 <section aria-labelledby="tab-upgrader" class="panel game-mode-panel upgrader-mode" data-mode="upgrader" hidden="" id="upgrader-section" role="tabpanel">
-<div class="game-mode-header"><div><div class="eyebrow">THE MACHINE</div><h3>ITEM <span class="mode-light">UPGRADER</span></h3><p>Choose wager items and a target prize. The arc is the winning area; drag it anywhere on the ring. The pointer spins and stops at a random result.</p></div><span class="game-tag">95% RETURN FACTOR</span></div>
+<div class="game-mode-header"><div><div class="eyebrow">THE MACHINE</div><h3>ITEM <span class="mode-light">UPGRADER</span></h3><p>Choose wager items and a target. The arc is the winning area; drag it anywhere on the ring. The pointer spins and stops at a random result.</p></div><span class="game-tag">95% RETURN FACTOR</span></div>
 <div class="upgrade-stage">
 <div class="upgrade-stage-side"><div class="stage-meta">YOUR DEPOSIT <span id="upgrade-wager-count">0 ITEMS</span></div><div class="stage-amount" id="upgrade-wager-total">⛃ 0.00</div><div class="upgrade-selected-preview" id="upgrade-wager-preview"><div class="duel-empty">No wager selected</div></div></div>
 <div class="upgrade-dial-station"><div aria-label="Winning arc start position" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0" class="upgrade-circle neutral" id="upgrade-circle" role="slider" tabindex="0"><div class="upgrade-dial-inner"><strong id="upgrade-circle-text">0.00%</strong><span>WIN CHANCE</span><small id="upgrade-value">0.00 ⛃ → 0.00 ⛃</small></div><div aria-hidden="true" id="upgrade-pointer-rotor"><span class="upgrade-pointer-tip">▼</span></div></div><div class="upgrade-chance-label" id="upgrade-chance">CHANCE: 0.00%</div><label class="upgrade-zone-label" for="upgrade-zone-slider">WIN ZONE POSITION <strong id="upgrade-zone-value">0%</strong></label><input class="upgrade-zone-slider" id="upgrade-zone-slider" max="100" min="0" step="0.1" type="range" value="0"/><p class="upgrade-zone-help">Drag the arc or use the slider to move the winning segment. Its size is fixed by your odds.</p></div>
@@ -170,13 +170,13 @@
 <div class="bj-bet-summary"><div><span class="tiny-label">COINS AT STAKE</span><label class="sr-only" for="bj-coin-bet">Wager coins</label><div class="bj-coin-input-row"><input class="site-input" id="bj-coin-bet" min="0" placeholder="0.00" step="0.01" type="number" value="0"/><button class="theme-btn secondary" id="bj-max-coins" type="button">MAX</button></div></div><div><span class="tiny-label">ITEMS AT STAKE</span><strong id="bj-item-bet-value">⛃ 0.00</strong><small id="bj-item-count">0 ITEMS</small></div><div><span class="tiny-label">TOTAL WAGER</span><strong id="bj-total-bet-value">⛃ 0.00</strong></div></div>
 <div class="bj-game-buttons"><button class="cta-btn" id="bj-deal" type="button">♠ DEAL CARDS</button><button class="theme-btn" disabled="" id="bj-hit" type="button">+ HIT</button><button class="theme-btn" disabled="" id="bj-stand" type="button">◼ STAND</button></div>
 <div class="bj-current-wager" id="bj-current-wager"><div class="empty-small">Select wager items from below or enter coins.</div></div>
-<p class="bj-rules">Blackjack pays 3:2 coin profit; other wins pay 1:1. On wins, item wagers are returned with bonus items worth approximately 75–125% of the wager value. Ties return the original stake. Four-deck shuffled shoe; dealer stands on soft 17.</p>
+<p class="bj-rules">Blackjack pays 3:2 coin profit; other wins pay 1:1. On wins, item wagers are returned with bonus items worth approximately 75–125% of the wager value. Ties return the original stake. Four-deck shuffled; dealer stands on soft 17.</p>
 </div>
 </div>
 <div class="bj-inventory-panel"><div class="wager-side-head"><div><h4>SELECT ITEMS TO WAGER</h4><p>Favorite and Pure items are protected. Your wager is removed only after you deal.</p></div><span id="bj-selected-label">0 SELECTED</span></div><div class="coinflip-items-controls"><input aria-label="Search blackjack wager items" class="site-input" id="bj-search" placeholder="Search your backpack..." type="search"/><button class="theme-btn" id="bj-clear" type="button">CLEAR ITEMS</button></div><div class="duel-inventory-grid" id="bj-item-list"></div></div>
 </section>
 <section aria-labelledby="tab-casebattle" class="panel game-mode-panel casebattle-mode" data-mode="casebattle" hidden="" id="casebattle-section" role="tabpanel">
-<div class="game-mode-header"><div><div class="eyebrow">THE VAULT / BOT SHOWDOWN</div><h3>CASE <span class="mode-light">BATTLES</span></h3><p>Build a sequence of any cases, including duplicates. Each participant automatically opens the same case each round. Highest unboxed value wins — unless Cursed is enabled.</p></div><span class="game-tag">BOTS</span></div>
+<div class="game-mode-header"><div><div class="eyebrow">THE VAULT / BOT SHOWDOWN</div><h3>CASE <span class="mode-light">BATTLES</span></h3><p>Build a sequence of any cases, including duplicates. Each participant automatically opens the same case each round. Highest unboxed value wins, unless Cursed is enabled.</p></div><span class="game-tag">BOTS</span></div>
 <div class="cb-setup" id="cb-setup">
 <div class="cb-options">
 <div class="cb-options-header"><h4>MATCH SETTINGS</h4><span class="cb-step-label">01 / CHOOSE THE FORMAT</span></div>
