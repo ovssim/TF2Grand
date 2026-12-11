@@ -15,6 +15,9 @@
   let importButton;
   let previewNode;
   let busy = false;
+  let statusMessage = '';
+  let statusKind = 'info';
+  let activeAccountId = '';
 
   function readJSON(key, fallback) {
     try {
@@ -75,9 +78,11 @@
   }
 
   function setStatus(message, kind) {
+    statusMessage = String(message || '');
+    statusKind = kind || 'info';
     if (!statusNode) return;
-    statusNode.textContent = String(message || '');
-    statusNode.dataset.kind = kind || 'info';
+    statusNode.textContent = statusMessage;
+    statusNode.dataset.kind = statusKind;
   }
 
   function ensurePanel() {
@@ -108,7 +113,18 @@
     const session = ACCOUNT.getSession();
     const signedIn = Boolean(session && session.record && session.record.id);
     panel.hidden = !signedIn;
-    if (!signedIn) return;
+    if (!signedIn) {
+      activeAccountId = '';
+      statusMessage = '';
+      statusKind = 'info';
+      return;
+    }
+
+    if (activeAccountId !== session.record.id) {
+      activeAccountId = session.record.id;
+      statusMessage = '';
+      statusKind = 'info';
+    }
 
     if (session.record.legacyMigrationComplete === true) {
       if (previewNode) previewNode.textContent = 'A legacy save has already been imported into this account.';
@@ -123,7 +139,8 @@
       importButton.disabled = busy;
       importButton.textContent = busy ? 'IMPORTING…' : 'IMPORT THIS DEVICE\'S SAVE';
     }
-    if (!busy) setStatus('This account has not imported a legacy save yet.', 'info');
+    if (!statusMessage) setStatus('This account has not imported a legacy save yet.', 'info');
+    else setStatus(statusMessage, statusKind);
   }
 
   async function runImport() {
@@ -181,7 +198,8 @@
           return;
         }
       } catch (_) {}
-      setStatus(error.message || 'The legacy save could not be imported.', 'error');
+      const detail = error && error.message ? error.message : 'Unknown server error.';
+      setStatus('Import failed: ' + detail, 'error');
     } finally {
       busy = false;
       render();
