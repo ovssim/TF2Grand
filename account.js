@@ -38,7 +38,12 @@
       username: String(record.username || ''),
       role: String(record.role || 'player'),
       coinBalance: Number(record.coinBalance || 0),
-      banned: record.banned === true
+      banned: record.banned === true,
+      legacyMigrationComplete: record.legacyMigrationComplete === true,
+      pureMaxhead: Number(record.pureMaxhead || 0),
+      pureEarbuds: Number(record.pureEarbuds || 0),
+      pureKey: Number(record.pureKey || 0),
+      pureRefined: Number(record.pureRefined || 0)
     };
   }
 
@@ -54,12 +59,22 @@
       throw new Error('Your browser could not save the login session. Check browser storage settings.');
     }
     renderAccountButton();
+    window.dispatchEvent(new Event('tf2grand:accountchange'));
   }
 
   function clearSession() {
     session = null;
     try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     renderAccountButton();
+    window.dispatchEvent(new Event('tf2grand:accountchange'));
+  }
+
+  function updateSessionRecord(record) {
+    if (!session || !record) return;
+    session.record = safeRecord(record);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(session)); } catch (_) {}
+    renderSignedInPanel();
+    window.dispatchEvent(new Event('tf2grand:accountchange'));
   }
 
   function formatApiError(payload, fallback) {
@@ -145,7 +160,12 @@
       const role = $('grand-account-role');
       if (name) name.textContent = session.record.username;
       if (role) role.textContent = session.record.role;
-      setStatus('Your account is connected. Your current coins and backpack are still stored in this browser until the migration stage is installed.', 'info');
+      setStatus(
+        session.record.legacyMigrationComplete
+          ? 'Your account is connected. A legacy save has been imported; the games still use browser storage until the shared-economy upgrade is installed.'
+          : "Your account is connected. You can import this browser\'s previous TF2GRAND save below.",
+        'info'
+      );
     }
     renderAccountButton();
   }
@@ -341,6 +361,17 @@
     console.error('TF2GRAND account UI could not initialize: .header-inner or .header-wallet is missing.');
     return;
   }
+
+  // Expose only the authenticated request helper and minimal session access
+  // needed by the one-time legacy-save import module.
+  window.TF2GRAND_ACCOUNT = {
+    getSession: function () {
+      if (!session) return null;
+      return { token: session.token, record: Object.assign({}, session.record) };
+    },
+    api: api,
+    updateRecord: updateSessionRecord
+  };
 
   restoreSession();
 })();
