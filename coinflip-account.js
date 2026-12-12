@@ -8,6 +8,65 @@
   const $ = (id) => document.getElementById(id);
   const API_ROOT = String(window.TF2GRAND_POCKETBASE_URL || 'http://127.0.0.1:8090').replace(/\/+$/, '');
   const TRACKED_KEY = 'tf2grand_coinflip_challenges_v1';
+  const BOT_EMOJIS = Object.freeze({
+    'fishbot': '🐟',
+    'zenith': '🌌',
+    'freakybot': '👻',
+    'terry the lobster': '🦞',
+    'estrella': '⭐',
+    'its shrimple': '🦐',
+    'milk bags': '🥛',
+    '24/7 painted hats': '🎩',
+    'mentalherbs': '🌿',
+    'frostbyte': '❄️',
+    'critter': '🐾',
+    'dog-ino': '🐶',
+    'mhs-o': '🤖',
+    'sovi': '🦊',
+    'mahoraga': '♻️',
+    'anchovi ace': '🐟',
+    'bean': '🫘',
+    'big man fred': '💪',
+    'doomzics': '💀',
+    'mufat': '🐡',
+    'shrimpstacked': '🦐',
+    'crab rangoon': '🦀',
+    'jellyfish jumper': '🪼',
+    'great white': '🦈',
+    'turkey': '🦃',
+    'foster': '🏃',
+    'king': '👑',
+    'dastard(ly)': '🎭',
+    'winston': '🦍',
+    'pootis': '🍗',
+    'mack': '🔧',
+    'mackenzie': '🌷',
+    'william': '🎩',
+    'nicole': '🌸',
+    'grug': '🪨',
+    'tide turner': '🌊',
+    'irislayla': '🌺'
+  });
+
+  function botEmoji(name) {
+    const key = String(name || '').trim().toLowerCase();
+    return BOT_EMOJIS[key] || '🤖';
+  }
+
+  function updateRivalAppearance(name) {
+    const isBot = state.mode === 'bot';
+    const displayName = String(name || state.botName || 'FishBot');
+    const rival = $('coinflip-rival-name');
+    const avatar = document.querySelector('#coinflip-section .bot-combatant .coinflip-ring span');
+    if (rival) rival.textContent = isBot ? displayName.toUpperCase() : 'PLAYER MATCH';
+    if (avatar) {
+      avatar.textContent = isBot ? botEmoji(displayName) : '👤';
+      avatar.setAttribute('role', 'img');
+      avatar.setAttribute('aria-label', isBot ? displayName + ' avatar' : 'Player opponent');
+      avatar.title = isBot ? displayName : 'Player opponent';
+    }
+  }
+
   const state = {
     mode: 'bot',
     choice: 'heads',
@@ -205,8 +264,7 @@
     const botSelect = $('cf-account-bot-select');
     if (botSelect) botSelect.addEventListener('change', () => {
       state.botName = botSelect.value;
-      const rival = $('coinflip-rival-name');
-      if (rival && state.mode === 'bot') rival.textContent = state.botName.toUpperCase();
+      updateRivalAppearance(state.botName);
     });
     $('cf-account-controls').querySelectorAll('[data-cf-mode]').forEach((button) => {
       button.addEventListener('click', () => setMode(button.dataset.cfMode));
@@ -245,8 +303,7 @@
     if (rules) rules.textContent = state.mode === 'bot'
       ? 'The server creates FishBot’s reward, targeting 75–125% of your item wager.'
       : 'Create a public challenge. The accepting player must wager items with exactly the same total value. No fee is currently charged.';
-    const rival = $('coinflip-rival-name');
-    if (rival) rival.textContent = state.mode === 'bot' ? state.botName.toUpperCase() : 'PLAYER MATCH';
+    updateRivalAppearance(state.botName);
     const board = $('cf-challenge-board');
     if (board) board.hidden = state.mode !== 'player';
     const headerText = document.querySelector('#coinflip-section .game-mode-header p');
@@ -333,8 +390,7 @@
     }
     if ($('coinflip-bot-value') && !state.busy) $('coinflip-bot-value').textContent = state.mode === 'bot' ? '75–125%' : 'EQUAL VALUE';
     if ($('coinflip-bot-count') && !state.busy) $('coinflip-bot-count').textContent = state.mode === 'bot' ? 'SERVER REWARD' : 'MATCHED ITEMS';
-    const rival = $('coinflip-rival-name');
-    if (rival) rival.textContent = state.mode === 'bot' ? state.botName.toUpperCase() : 'PLAYER MATCH';
+    updateRivalAppearance(state.botName);
     const board = $('cf-challenge-board');
     if (board) board.hidden = state.mode !== 'player';
     const headerText = document.querySelector('#coinflip-section .game-mode-header p');
@@ -440,13 +496,13 @@
       readableNames.forEach((name) => {
         const option = document.createElement('option');
         option.value = name;
-        option.textContent = name;
+        option.textContent = botEmoji(name) + '  ' + name;
         select.appendChild(option);
       });
       if (!readableNames.includes(state.botName)) state.botName = readableNames.includes('FishBot') ? 'FishBot' : (readableNames[0] || 'FishBot');
       select.value = state.botName;
     }
-    if ($('coinflip-rival-name')) $('coinflip-rival-name').textContent = state.botName.toUpperCase();
+    updateRivalAppearance(state.botName);
   }
 
   async function refreshChallenges(showStatus = false) {
@@ -662,7 +718,8 @@
         : Boolean(session && match.winner === session.record.id);
       await animateCoin(result);
       const rivalName = response.botName || match.botName || state.botName;
-      if ($('coinflip-rival-name')) $('coinflip-rival-name').textContent = rivalName.toUpperCase();
+      state.botName = rivalName;
+      updateRivalAppearance(rivalName);
       const prizeItems = Array.isArray(response.rewardItems) ? response.rewardItems : (Array.isArray(match.botRewardItems) ? match.botRewardItems : []);
       const prizePanel = $('coinflip-bot-items');
       if (prizePanel) {
