@@ -56,6 +56,10 @@
     trackedIds: readTrackedIds(),
     pollTimer: null,
     previewSerial: 0,
+    botQuoteId: null,
+    botRewardPreview: null,
+    botPreviewLoading: false,
+    botPreviewSerial: 0,
     initialized: false
   };
 
@@ -239,6 +243,7 @@
     if (botSelect) botSelect.addEventListener('change', () => {
       state.botName = botSelect.value;
       updateRivalAppearance(state.botName);
+      if (state.preview && selectedIds().length && state.mode === 'bot') refreshBotRewardPreview();
     });
     $('cf-account-controls').querySelectorAll('[data-cf-mode]').forEach((button) => {
       button.addEventListener('click', () => setMode(button.dataset.cfMode));
@@ -275,14 +280,14 @@
     if (botPicker) botPicker.hidden = state.mode !== 'bot';
     const rules = $('cf-account-rules');
     if (rules) rules.textContent = state.mode === 'bot'
-      ? 'The server creates FishBot’s reward, targeting 75–125% of your item wager.'
+      ? 'The server builds the bot’s exact item-and-coin reward pool before the flip, targeting 75–125% of your item wager.'
       : 'Create a public challenge. The accepting player must wager items with exactly the same total value. No fee is currently charged.';
     updateRivalAppearance(state.botName);
     const board = $('cf-challenge-board');
     if (board) board.hidden = state.mode !== 'player';
     const headerText = document.querySelector('#coinflip-section .game-mode-header p');
     if (headerText) headerText.textContent = state.mode === 'bot'
-      ? 'Wager account-owned backpack items against a server-controlled bot. The server generates the reward and decides the coin result.'
+      ? 'Wager account-owned backpack items against a server-controlled bot. The exact server-generated item pool and coin remainder appear before you flip and are locked to that match.'
       : 'Create or accept a public player challenge. Both players wager items with exactly equal server-calculated value; the winner receives both wagers.';
     const rewardCaption = document.querySelector('#coinflip-section .bot-combatant .coinflip-stakes-caption');
     if (rewardCaption) rewardCaption.firstChild.textContent = state.mode === 'bot' ? 'BOT REWARD ' : 'OPPONENT WAGER ' ;
@@ -294,8 +299,10 @@
     if (fairness) fairness.textContent = 'Server-generated 50/50 result';
     const button = $('coinflip-btn');
     if (button) button.textContent = state.mode === 'bot' ? '◉ FLIP VS BOT' : '＋ CREATE PLAYER CHALLENGE';
+    if (state.mode === 'player') clearBotRewardPreview();
     renderServerUI();
     if (state.mode === 'player') refreshChallenges(false);
+    else if (state.preview && selectedIds().length) refreshBotRewardPreview();
   }
 
   function setChoice(choice) {
@@ -312,6 +319,49 @@
     card.append(createEl('div', 'duel-stake-name', item.name || 'Unknown item'));
     card.append(createEl('strong', 'duel-stake-price', '⛃ ' + money(item.price)));
     return card;
+  }
+
+  function renderBotRewardPool() {
+    const panel = $('coinflip-bot-items');
+    if (!panel) return;
+    if (state.mode !== 'bot') {
+      panel.replaceChildren(createEl('div', 'duel-empty', 'A player’s wager will appear here after a challenge is accepted.'));
+      if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = 'EQUAL VALUE';
+      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = 'MATCHED ITEMS';
+      return;
+    }
+
+    const offer = state.botRewardPreview;
+    if (state.botPreviewLoading) {
+      panel.replaceChildren(createEl('div', 'duel-empty', 'Generating the bot’s reward pool…'));
+      if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = 'CALCULATING…';
+      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = 'SERVER PREVIEW';
+      return;
+    }
+    if (!offer) {
+      panel.replaceChildren(createEl('div', 'duel-empty', 'Select your wager to reveal the bot’s items and coin reward before flipping.'));
+      if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = '75–125%';
+      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = 'POTENTIAL REWARD';
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    const rewardItems = Array.isArray(offer.rewardItems) ? offer.rewardItems : [];
+    rewardItems.forEach((item) => fragment.appendChild(renderMiniCard(item)));
+    const rewardCoins = Number(offer.rewardCoinsCents || 0);
+    if (rewardCoins > 0) {
+      const coinCard = createEl('div', 'duel-stake-item duel-stake-coins');
+      coinCard.append(createEl('div', 'duel-stake-name', 'COIN REWARD'), createEl('strong', 'duel-stake-price', '⛃ ' + moneyFromCents(rewardCoins)));
+      fragment.appendChild(coinCard);
+    }
+    if (!rewardItems.length && rewardCoins <= 0) {
+      fragment.appendChild(createEl('div', 'duel-empty', 'The server did not find a catalog item for this reward.'));
+    }
+    panel.replaceChildren(fragment);
+    if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = '⛃ ' + moneyFromCents(offer.rewardAmountCents || 0);
+    if ($('coinflip-bot-count')) {
+      $('coinflip-bot-count').textContent = rewardItems.length + ' ITEM' + (rewardItems.length === 1 ? '' : 'S') + (rewardCoins > 0 ? ' + COINS' : '');
+    }
   }
 
   function renderServerUI() {
@@ -359,17 +409,13 @@
     if ($('coinflip-wager-value')) $('coinflip-wager-value').textContent = '⛃ ' + money(total);
     if ($('coinflip-wager-count')) $('coinflip-wager-count').textContent = picked.length + ' ITEMS';
     if ($('coinflip-selection-label')) $('coinflip-selection-label').textContent = picked.length + ' SELECTED';
-    if ($('coinflip-bot-items') && state.mode === 'bot' && !state.busy) {
-      $('coinflip-bot-items').replaceChildren(createEl('div', 'duel-empty', 'The server generates the bot reward after the match is resolved.'));
-    }
-    if ($('coinflip-bot-value') && !state.busy) $('coinflip-bot-value').textContent = state.mode === 'bot' ? '75–125%' : 'EQUAL VALUE';
-    if ($('coinflip-bot-count') && !state.busy) $('coinflip-bot-count').textContent = state.mode === 'bot' ? 'SERVER REWARD' : 'MATCHED ITEMS';
+    if (!state.busy) renderBotRewardPool();
     updateRivalAppearance(state.botName);
     const board = $('cf-challenge-board');
     if (board) board.hidden = state.mode !== 'player';
     const headerText = document.querySelector('#coinflip-section .game-mode-header p');
     if (headerText) headerText.textContent = state.mode === 'bot'
-      ? 'Wager account-owned backpack items against a server-controlled bot. The server generates the reward and decides the coin result.'
+      ? 'Wager account-owned backpack items against a server-controlled bot. The exact server-generated item pool and coin remainder appear before you flip and are locked to that match.'
       : 'Create or accept a public player challenge. Both players wager items with exactly equal server-calculated value; the winner receives both wagers.';
     const rewardCaption = document.querySelector('#coinflip-section .bot-combatant .coinflip-stakes-caption');
     if (rewardCaption) rewardCaption.firstChild.textContent = state.mode === 'bot' ? 'BOT REWARD ' : 'OPPONENT WAGER ' ;
@@ -380,7 +426,7 @@
     const fairness = document.querySelector('#coinflip-section .tiny-fairness');
     if (fairness) fairness.textContent = 'Server-generated 50/50 result';
     const button = $('coinflip-btn');
-    const canUse = Boolean(session && migrated && state.wallet && state.preview && picked.length > 0 && !state.previewLoading && !state.busy);
+    const canUse = Boolean(session && migrated && state.wallet && state.preview && picked.length > 0 && !state.previewLoading && !state.busy && (state.mode !== 'bot' || (state.botQuoteId && state.botRewardPreview && !state.botPreviewLoading)));
     if (button) {
       button.disabled = !canUse;
       button.textContent = state.mode === 'bot' ? '◉ FLIP VS BOT' : '＋ CREATE PLAYER CHALLENGE';
@@ -404,6 +450,7 @@
       state.selectedIds.add(id);
     }
     state.preview = null;
+    state.botRewardPreview = null;
     renderServerUI();
     await refreshPreview();
   }
@@ -414,6 +461,7 @@
     if (!ids.length) {
       state.preview = null;
       state.previewLoading = false;
+      clearBotRewardPreview();
       renderServerUI();
       return;
     }
@@ -424,6 +472,8 @@
       if (serial !== state.previewSerial) return;
       state.preview = result;
       setStatus('Server preview: ' + result.itemCount + ' item(s), ⛃ ' + money(result.wagerAmount), 'success');
+      if (state.mode === 'bot') await refreshBotRewardPreview();
+      else clearBotRewardPreview();
     } catch (error) {
       if (serial !== state.previewSerial) return;
       state.preview = null;
@@ -433,6 +483,66 @@
         state.previewLoading = false;
         renderServerUI();
         renderChallengeList();
+      }
+    }
+  }
+
+  async function cancelBotQuote(quoteId) {
+    if (!quoteId) return;
+    try {
+      await api('/api/tf2grand/coinflip/bot/preview/cancel', 'POST', { quoteId: quoteId });
+    } catch (_) {}
+  }
+
+  function clearBotRewardPreview() {
+    const oldQuoteId = state.botQuoteId;
+    state.botQuoteId = null;
+    state.botRewardPreview = null;
+    state.botPreviewLoading = false;
+    state.botPreviewSerial++;
+    if (oldQuoteId) cancelBotQuote(oldQuoteId);
+  }
+
+  async function refreshBotRewardPreview() {
+    const serial = ++state.botPreviewSerial;
+    const ids = selectedIds();
+    if (state.mode !== 'bot' || !ids.length || !state.preview) {
+      const oldQuoteId = state.botQuoteId;
+      state.botQuoteId = null;
+      state.botRewardPreview = null;
+      state.botPreviewLoading = false;
+      if (oldQuoteId) await cancelBotQuote(oldQuoteId);
+      renderServerUI();
+      return;
+    }
+
+    const previousQuoteId = state.botQuoteId;
+    state.botPreviewLoading = true;
+    state.botRewardPreview = null;
+    renderServerUI();
+    try {
+      const response = await api('/api/tf2grand/coinflip/bot/preview', 'POST', {
+        itemIds: ids,
+        botName: state.botName,
+        choice: state.choice,
+        previousQuoteId: previousQuoteId || ''
+      });
+      if (serial !== state.botPreviewSerial) {
+        await cancelBotQuote(response.quoteId);
+        return;
+      }
+      state.botQuoteId = response.quoteId;
+      state.botRewardPreview = response;
+      setStatus('Bot reward pool ready: ' + (response.rewardItems || []).length + ' item(s), ⛃ ' + moneyFromCents(response.rewardAmountCents) + ' total.', 'success');
+    } catch (error) {
+      if (serial !== state.botPreviewSerial) return;
+      state.botQuoteId = previousQuoteId || null;
+      state.botRewardPreview = null;
+      setStatus(error.message, 'error');
+    } finally {
+      if (serial === state.botPreviewSerial) {
+        state.botPreviewLoading = false;
+        renderServerUI();
       }
     }
   }
@@ -678,10 +788,12 @@
     renderServerUI();
     setStatus('The server is resolving your match against ' + state.botName + '…');
     try {
+      if (!state.botQuoteId || !state.botRewardPreview) throw new Error('Wait for the server to display the bot reward pool before flipping.');
       const response = await api('/api/tf2grand/coinflip/bot/play', 'POST', {
         itemIds: ids,
         choice: state.choice,
         botName: state.botName,
+        quoteId: state.botQuoteId,
         requestId: requestId()
       });
       const match = response.match || {};
@@ -695,6 +807,12 @@
       state.botName = rivalName;
       updateRivalAppearance(rivalName);
       const prizeItems = Array.isArray(response.rewardItems) ? response.rewardItems : (Array.isArray(match.botRewardItems) ? match.botRewardItems : []);
+      state.botRewardPreview = {
+        rewardItems: prizeItems,
+        rewardCoinsCents: Number(response.rewardCoinsCents || match.botRewardCoinsCents || 0),
+        rewardAmountCents: Number(response.rewardAmountCents || match.opponentWagerAmountCents || 0)
+      };
+      state.botQuoteId = null;
       const prizePanel = $('coinflip-bot-items');
       if (prizePanel) {
         const fragment = document.createDocumentFragment();
@@ -705,7 +823,7 @@
         prizePanel.replaceChildren(fragment);
       }
       if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = '⛃ ' + moneyFromCents(response.rewardAmountCents || match.opponentWagerAmountCents || 0);
-      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = prizeItems.length + ' ITEMS';
+      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = prizeItems.length + ' ITEM' + (prizeItems.length === 1 ? '' : 'S') + (Number(response.rewardCoinsCents || match.botRewardCoinsCents || 0) > 0 ? ' + COINS' : '');
       state.selectedIds.clear();
       state.preview = null;
       await refreshWallet(false);
