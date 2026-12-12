@@ -1,0 +1,22 @@
+/* TF2GRAND visual refresh: loaded last; preserves rarity and game accents. */
+:root{--grand-surface:#19191e;--grand-edge:#34343e;--grand-muted:#a5a5b0;}
+body .panel{border-radius:14px;box-shadow:0 8px 24px #0003;}
+body .game-mode-panel{background:linear-gradient(150deg,color-mix(in srgb,var(--mode-accent,#a7a7b0) 7%,#202027),#15151a 65%);border:1px solid color-mix(in srgb,var(--mode-accent,#a7a7b0) 30%,#34343e);}
+body .theme-btn,body .ex-btn,body .secondary-link{border-radius:8px;min-height:36px;letter-spacing:.45px;box-shadow:none;transition:background .15s,border-color .15s,filter .15s;}
+body .theme-btn:hover:not(:disabled),body .ex-btn:hover:not(:disabled){transform:none;filter:brightness(1.13);}
+body .cta-btn,body .primary-link{border-radius:9px;justify-content:center;letter-spacing:.65px;box-shadow:0 3px 9px #0004;min-height:44px;}
+body .game-mode-panel .cta-btn{background:var(--mode-accent,#f6a548);border-color:color-mix(in srgb,var(--mode-accent,#f6a548) 80%,white);color:#17151a;}
+body .cta-btn:hover:not(:disabled){transform:none;box-shadow:0 4px 12px #0005;}
+body button:disabled{opacity:.5;cursor:not-allowed;}
+body button:focus-visible,body a:focus-visible,body input:focus-visible,body select:focus-visible{outline:2px solid #f6b96b;outline-offset:3px;}
+body .site-input,body .site-select{border-radius:8px;min-height:40px;background:#15151b;border-color:#48434d;}
+body .mode-switcher .mode-tab{border-radius:9px;padding:12px 8px;box-shadow:none;}
+body .mode-switcher .mode-tab.active{background:color-mix(in srgb,var(--mode-accent,#f6a548) 15%,#202027);border-color:var(--mode-accent,#f6a548);color:var(--mode-accent,#f6a548);box-shadow:inset 0 -2px var(--mode-accent,#f6a548);}
+body .item-card,body .inv-item,body .top-drop{border-radius:9px;box-shadow:0 3px 10px #0003;}
+body .item-card:hover,body .inv-item:hover,body .top-drop:hover{transform:none;}
+body #inventory .item-card>.theme-btn{display:block;width:100%;margin-top:6px;white-space:normal;font-size:10px;min-height:32px;padding:6px;}
+body .ex-hero,body .cb-arena,body .arena-stage,body .blackjack-table{border-radius:12px;}
+body .ex-actions,body .bj-game-buttons,body .cb-start-row{gap:10px;}
+body .section-heading h2{letter-spacing:.6px;}
+@media(max-width:600px){body .game-mode-panel{padding:12px;}body .theme-btn,body .ex-btn{white-space:normal;min-height:40px;}body .mode-switcher .mode-tab{padding:10px 5px;}}
+@media(prefers-reduced-motion:reduce){body button,body .item-card,body .inv-item{transition:none!important;}}
