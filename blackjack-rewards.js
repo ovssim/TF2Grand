@@ -394,7 +394,7 @@ function setupBonusPanels(){
   const rake=createElement('div','rewards-extra-panel');
   rake.innerHTML='<span class="eyebrow">CASHBACK / 0.1% OF WAGERS</span><h3>RAKEBACK</h3><strong class="extra-big-amount" id="rakeback-balance">⛃ 0.00000</strong><p>Every virtual coin or item wager adds 0.1% of its value. Accumulates until claimed.</p><button type="button" class="theme-btn" id="rakeback-claim">CLAIM RAKEBACK</button><small>Claims start at ⛃ 0.01. Unpayable fractions are cleared on claim.</small>';
   const free=createElement('div','rewards-extra-panel free-case-panel');
-  free.innerHTML='<span class="eyebrow">ONE CASE / EVERY 15 MINUTES</span><h3>FREE COIN CASE</h3><div class="free-case-coin" aria-hidden="true">⛃</div><p>Win 1, 10, 50, 100, 200, 500, 750 or 1,000 virtual coins.</p><button type="button" class="cta-btn compact" id="free-case-claim">✦ OPEN FREE COIN CASE</button><strong id="free-case-timer">YOUR FREE CASE IS READY</strong><span id="free-case-result" role="status" aria-live="polite"></span>';
+  free.innerHTML='<span class="eyebrow">ONE CASE / EVERY 10 MINUTES</span><h3>FREE COIN CASE</h3><div class="free-case-coin" aria-hidden="true"><img src="free-coin.svg" alt="" style="width:100%;height:100%"></div><p>Win 5, 15, 50, 100, 200, 500, 750 or 1,000 virtual coins.</p><button type="button" class="cta-btn compact" id="free-case-claim">✦ OPEN FREE COIN CASE</button><strong id="free-case-timer">YOUR FREE CASE IS READY</strong><span id="free-case-result" role="status" aria-live="polite"></span>';
   grid.append(rake,free);summary.insertAdjacentElement('afterend',grid);
   $('rakeback-claim').onclick=claimRakeback;
   $('free-case-claim').onclick=openFreeCoinsCase;
