@@ -50,6 +50,7 @@
   }
 
   function saveSession(authData) {
+    if (!session && typeof Blackjack !== "undefined" && Blackjack.running) throw new Error("Finish your guest Blackjack hand before signing in.");
     if (!authData || typeof authData.token !== 'string' || !authData.record) {
       throw new Error('PocketBase returned an incomplete login response.');
     }
@@ -191,6 +192,7 @@
 
   async function handleLogin(event) {
     event.preventDefault();
+    if (!session && typeof Blackjack !== 'undefined' && Blackjack.running) return setStatus('Finish your guest Blackjack hand before signing in.', 'error');
     const username = $('grand-login-username').value.trim();
     const password = $('grand-login-password').value;
     const button = loginForm.querySelector('button[type="submit"]');
