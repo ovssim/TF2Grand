@@ -39,7 +39,7 @@
       String(item && item.rarity || '').toLowerCase() === 'pure';
   }
   function canTrade(item) {
-    return Boolean(item && item.id && !item.favorite && !item.reserved && !isPure(item) && Number(item.price) > 0);
+    return Boolean(item && item.id && !item.favorite && !item.reserved && Number(item.price) > 0);
   }
   function availableItems() {
     var items = state.wallet && Array.isArray(state.wallet.inventory) ? state.wallet.inventory : [];
@@ -180,7 +180,7 @@
       updateCreateSummary(); return;
     }
     if (!items.length) {
-      root.appendChild(el('div', 'trade-empty', 'No available tradeable items. Reserved, favorited, Pure, and zero-value items cannot be offered.'));
+      root.appendChild(el('div', 'trade-empty', 'No available tradeable items. Reserved, favorited, and zero-value items cannot be offered.'));
       updateCreateSummary(); return;
     }
     items.forEach(function (item) {
@@ -200,7 +200,7 @@
     if (count) count.textContent = ids.length + ' SELECTED';
     if (total) total.textContent = '⛃ ' + moneyCents(totalForIds(ids));
     var button = $('trade-send-btn');
-    if (button) button.disabled = state.busy || ids.length < 1;
+    if (button) button.disabled = state.busy || (ids.length < 1 && !Object.keys(state.requested).length);
   }
   function itemSummaryList(items) {
     var wrap = el('div', 'trade-summary-items');
@@ -359,7 +359,7 @@
     if (username !== state.loadedUsername) { setStatus("Load the recipient backpack first.", "error"); return; }
     if (!username) { setStatus('Enter the recipient’s exact TF2GRAND username.', 'error'); return; }
     if (itemIds.length > 20) { setStatus('Select no more than 20 items.', 'error'); return; }
-    if (!itemIds.length) { setStatus('Select at least one item to offer.', 'error'); return; }
+    if (!itemIds.length && !Object.keys(state.requested).length) { setStatus('Select at least one item on either side.', 'error'); return; }
     if (!window.confirm('Send a trade offer to ' + username + '? Your selected items will be locked until the offer is completed, cancelled, declined, or expires.')) return;
     setBusy(true); setStatus('Creating your trade offer…', 'info');
     try {
@@ -427,8 +427,8 @@
     state.trades = Array.isArray(results[1].trades) ? results[1].trades : [];
     renderCreateInventory(); renderTradeList(); renderDetail();
   }
-  function clearRequested(){ state.requested={}; state.recipientItems=[]; state.loadedUsername=""; var r=$("trade-request-inventory"); if(r)r.replaceChildren(); }
-  function renderRequested(){ var r=$("trade-request-inventory"); r.replaceChildren(); state.recipientItems.forEach(function(item){r.appendChild(itemCard(item,!!state.requested[item.id],function(){if(state.requested[item.id])delete state.requested[item.id];else if(Object.keys(state.requested).length<20)state.requested[item.id]=true;renderRequested();},false));}); }
+  function clearRequested(){ state.requested={}; state.recipientItems=[]; state.loadedUsername=""; var r=$("trade-request-inventory"); if(r)r.replaceChildren(); updateCreateSummary(); }
+  function renderRequested(){ var r=$("trade-request-inventory"); r.replaceChildren(); state.recipientItems.forEach(function(item){r.appendChild(itemCard(item,!!state.requested[item.id],function(){if(state.requested[item.id])delete state.requested[item.id];else if(Object.keys(state.requested).length<20)state.requested[item.id]=true;renderRequested();},false));}); updateCreateSummary(); }
   async function loadRecipient(){ clearRequested(); var name=$("trade-recipient").value.trim(); if(!name)return; var current=session(); try { var result=await api("/api/tf2grand/trade-backpack/"+encodeURIComponent(name)); if(!session() || !current || session().token!==current.token || $("trade-recipient").value.trim()!==name)return; state.loadedUsername=name; state.recipientItems=result.items||[]; renderRequested(); setStatus("Recipient backpack loaded. Select requested items or leave empty for a gift.","success"); } catch(e){setStatus(e.message,"error");} }
   function bind() {
     $("trade-load-recipient").addEventListener("click",loadRecipient);
