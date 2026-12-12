@@ -32,13 +32,14 @@
 <script defer src="trading-account.js?v=trade-3.2"></script>
 <script defer src="dashboard.js?v=unified-preview-1"></script>
 <script defer src="coinflip-account.js?v=8"></script>
-<script defer src="economy-core.js?v=4"></script>
+<script defer src="economy-core.js?v=champion1"></script>
 <link rel="stylesheet" href="coinflip-account.css?v=3">
 <link rel="stylesheet" href="trading-account.css?v=2">
 <link rel="stylesheet" href="roulette-colors.css?v=2">
 <link rel="stylesheet" href="collection-update.css?v=4">
 <link rel="stylesheet" href="item-wheel.css?v=4">
 <link rel="stylesheet" href="phase3-clean.css?v=1">
+<script defer src="champion-account.js?v=1"></script>
 </head>
 <body>
 <a class="skip-link" href="#case-section">Skip to cases</a>
@@ -54,7 +55,7 @@
 <a href="#inventory-section">Backpack</a><a href="#rewards-section">Rewards</a>
 <a href="#games-section">Games</a>
 <a href="#promo-section">Promo</a>
-<a href="#champion-section">Champion</a>
+<a href="#champion-section">Champion / Multiplayer</a>
 <a href="#pure-currency-section">Pure</a>
 </nav>
 <div aria-label="Current virtual balance" class="header-wallet">
@@ -221,7 +222,7 @@
 </div>
 </section>
 
-<section aria-labelledby="tab-champion" class="feature-section panel champion-section game-mode-panel" data-mode="champion" hidden="" id="champion-section" role="tabpanel"><div class="section-heading"><div><div class="eyebrow">05 / THE ARENA</div><h2 id="champion-title">⚔ CHAMPION MODE</h2><p>Secure the throne. Stake items and survive three minutes. Guest arena only.</p></div><span class="section-counter">PVE DUEL</span></div>
+<section aria-labelledby="tab-champion" class="feature-section panel champion-section game-mode-panel" data-mode="champion" hidden="" id="champion-section" role="tabpanel"><div class="section-heading"><div><div class="eyebrow">05 / THE ARENA</div><h2 id="champion-title">⚔ CHAMPION MODE</h2><p>Secure the throne. Stake items and survive three minutes. Guest or multiplayer arena.</p></div><span class="section-counter">PVE DUEL</span></div>
 <div class="champion-layout" id="champion-menu">
 <div class="champion-wager-box"><div class="champion-box-title"><h3>YOUR WAGER</h3><strong id="champion-wager-value">0.00 ⛃</strong></div><div class="champion-item-wager"><div class="wager-side-head"><h4>ITEM WAGER</h4><button class="small-link" id="champion-refresh-inventory" type="button">↻ REFRESH</button></div><div class="champion-scroll-area" id="champion-item-list"></div></div><div id="champion-selected-wager"><div class="wager-side-head"><h4>SELECTED</h4></div><div id="champion-selected-items"><div class="empty-small">No wager selected.</div></div></div><button class="cta-btn" id="champion-start-btn" type="button">CLAIM THE THRONE <span>⚔</span></button></div>
 <div class="champion-preview"><div aria-hidden="true" class="champion-art"><span>VS</span><div class="champion-avatar player-avatar">🏆</div><div class="champion-avatar bot-avatar">🐟</div></div><h3>THE RULES OF THE ARENA</h3><p>Survive 180 seconds. Bot challengers have a 40% chance to arrive in each 20-second window. Higher wagers increase maximum health. Leaving or signing in forfeits the guest stake.</p><div class="champion-rules"><div><strong>100</strong><span>STARTING HP</span></div><div><strong>5%</strong><span>CRIT CHANCE</span></div><div><strong>10%</strong><span>MISS CHANCE</span></div></div><div hidden="" id="champion-bot-preview"><div class="wager-side-head"><h4>🐟 FISHBOT'S WAGER</h4><strong id="champion-bot-value">0.00 ⛃</strong></div><div class="champion-scroll-area" id="champion-bot-items"></div></div></div>
