@@ -898,11 +898,12 @@ function renderTradeShop() {
 /* ---------- Upgrader: draggable win arc and a real random pointer ---------- */
 const Upgrader = { selectedWagers: [], selectedTargets: [], upgrading: false, targetCatalog: [], cases: [], zoneStart: 0, pointerAngle: 0 };
 function getKey(item,index) { return `${item.name}|${item.price}|${item.image}|${index}`; }
+function upgradeInventory(){return window.TF2GRAND_ECONOMY?.active()?window.TF2GRAND_ECONOMY.items():inventory;}
 function renderWager() {
   const box = $('wager-list'); if (!box) return;
-  Upgrader.selectedWagers = Upgrader.selectedWagers.filter(entry => inventory.some(item => item.uid === entry.uid && !item.favorite && !isPureItem(item)));
+  Upgrader.selectedWagers = Upgrader.selectedWagers.filter(entry => upgradeInventory().some(item => item.uid === entry.uid && !item.favorite && !item.reserved && !isPureItem(item)));
   const frag=document.createDocumentFragment(), query=($('upgrade-wager-search')?.value||'').toLowerCase().trim();
-  const eligible=inventory.filter(item=>!isPureItem(item) && !item.favorite && !isItemLocked(item)).filter(item=>item.name.toLowerCase().includes(query)).sort((a,b)=>b.price-a.price);
+  const eligible=upgradeInventory().filter(item=>!isPureItem(item) && !item.favorite && !item.reserved && !isItemLocked(item)).filter(item=>item.name.toLowerCase().includes(query)).sort((a,b)=>b.price-a.price);
   if (!eligible.length) frag.appendChild(createElement('div','empty-small',query ? 'No matching wager items.' : 'No unlocked wager items.'));
   eligible.forEach(item => {
     const selected=Upgrader.selectedWagers.some(entry=>entry.uid===item.uid);
@@ -943,7 +944,7 @@ function clearUpgradeSelections(){
   renderWager();
   updateUI();
 }
-function getUpgradeWagerItems(){return Upgrader.selectedWagers.map(entry=>inventory.find(item=>item.uid===entry.uid)).filter(Boolean);}
+function getUpgradeWagerItems(){return Upgrader.selectedWagers.map(entry=>upgradeInventory().find(item=>item.uid===entry.uid)).filter(Boolean);}
 function getUpgradeTargetItems(){return Upgrader.selectedTargets.map(entry=>Upgrader.targetCatalog.find(item=>item.catalogId===entry.catalogId)).filter(Boolean);}
 function upgradeOdds(){
   const wagerCents=getUpgradeWagerItems().reduce((n,item)=>n+cents(item.price),0);
@@ -1050,6 +1051,7 @@ async function animateUpgradePointer(stopAngle){
 }
 
 async function attemptUpgrade(){
+  if(window.TF2GRAND_ECONOMY?.active())return window.TF2GRAND_ACCOUNT_UPGRADE();
   if(typeof CaseBattle!=='undefined'&&CaseBattle.running)return siteAlert('Finish Case Battle first.');
   if(Upgrader.upgrading)return;
   const {chance,target,wager}=upgradeOdds();
