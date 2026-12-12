@@ -24,7 +24,23 @@ function restoreGuest(){const raw=localStorage.getItem('coins');coins=raw===null
 function draw(){renderInventory();updateBackpackValue();renderPureBalances();if(active())wallet();else originals.updateCoins();const status=$('economy-phase-status');if(status){status.hidden=!active();status.textContent=error||(!snapshot?'Loading account wallet…':'Account inventory · scrapping, Pure conversion, promos and favorites enabled. Other unconverted actions remain guest-only.');}}
 async function refresh(){const s=session();if(!s){if(token!==null){generation++;token=null;snapshot=null;pending=false;error='';restoreGuest();draw();}return;}if(token!==s.token){generation++;token=s.token;snapshot=null;pending=false;error='';draw();}if(pending)return;pending=true;const g=generation;try{const data=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/wallet',{token:s.token});if(g!==generation||session()?.token!==s.token)return;if(!data.wallet||!Array.isArray(data.inventory)||!Array.isArray(data.reservedItems))throw Error('Invalid account wallet response');snapshot=data;if(data.player?.rewardProgress){RewardTrack=loadRewardTrack(data.player.rewardProgress);renderRewardPath();}error='';draw();}catch(e){if(g===generation&&session()?.token===s.token){snapshot=null;error='Account wallet unavailable: '+e.message;draw();}}finally{if(g===generation)pending=false;}}
 const blocked='#open-btn,#sell-all-btn,#add-coins-btn,#remove-coins-btn,#admin-give-btn,#admin-give-panel,#pure-convert-modal,#rewards-section button,#pure-currency-section button,.game-mode-panel:not(#coinflip-section) button,.game-mode-panel:not(#coinflip-section) input,.game-mode-panel:not(#coinflip-section) select';
-function guard(e){if(window.TF2GRAND_ACCOUNT_REWARDS_READY===true && e.target.closest?.('#rewards-section .reward-claim-btn,#rewards-section #rakeback-claim,#rewards-section #free-case-claim'))return;if(!active()||e.target.closest?.("#champion-section")||e.target.closest?.("[data-account-withdraw]")||!e.target.closest?.(blocked))return;e.preventDefault();e.stopImmediatePropagation();if(e.type==='click')siteAlert('This feature is temporarily guest-only until account transactions are implemented.');}
+function guard(e){
+ if(!active())return;
+ const reward=e.target.closest?.('#rewards-section .reward-claim-btn,#rewards-section #rakeback-claim,#rewards-section #free-case-claim');
+ if(reward){
+   if(e.type==='keydown')return; // native button activation produces a click
+   e.preventDefault();e.stopImmediatePropagation();
+   if(e.type!=='click'||reward.disabled)return;
+   const handler=window.TF2GRAND_ACCOUNT_REWARD_CLAIM;
+   if(typeof handler!=='function'){siteAlert('Account rewards module did not load. Check account-progression.js and reload.');return;}
+   if(reward.id==='rakeback-claim')handler('rakeback');
+   else if(reward.id==='free-case-claim')handler('free');
+   else {const level=Number(reward.closest('.reward-milestone')?.querySelector('.reward-step')?.textContent.match(/\d+/)?.[0]);if(Number.isInteger(level)&&level>=2&&level<=500)handler('level',level);else siteAlert('Unable to identify reward level. Reload and try again.');}
+   return;
+ }
+ if(e.target.closest?.('#champion-section')||e.target.closest?.('[data-account-withdraw]')||!e.target.closest?.(blocked))return;
+ e.preventDefault();e.stopImmediatePropagation();if(e.type==='click')siteAlert('This feature is temporarily guest-only until account transactions are implemented.');
+}
 document.addEventListener('click',guard,true);document.addEventListener('submit',guard,true);document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')guard(e);},true);
 document.addEventListener('click',e=>{if(active()&&e.target.closest?.('#refresh-inventory-btn'))refresh();});
 window.addEventListener('tf2grand:accountchange',refresh);window.addEventListener('focus',refresh);
