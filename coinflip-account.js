@@ -56,6 +56,7 @@
     lastPlayerMatch: null,
     trackedIds: readTrackedIds(),
     pollTimer: null,
+    polling: false,
     previewSerial: 0,
     botQuoteId: null,
     botRewardPreview: null,
@@ -320,6 +321,7 @@
   }
 
   function setMode(mode) {
+    if (state.busy) return;
     state.mode = mode === 'player' ? 'player' : 'bot';
     const controls = $('cf-account-controls');
     if (controls) controls.querySelectorAll('[data-cf-mode]').forEach((button) => {
@@ -702,7 +704,7 @@
       saveTrackedIds();
       renderChallengeList();
       await pollTrackedChallenges();
-      if (showStatus) setStatus('Open player challenges refreshed.', 'success');
+      if (showStatus && !state.busy) setStatus('Open player challenges refreshed.', 'success');
     } catch (error) {
       renderChallengeError(error.message);
       if (showStatus) setStatus(error.message, 'error');
@@ -782,32 +784,43 @@
   }
 
   async function pollTrackedChallenges() {
-    const remaining = [];
-    for (const id of state.trackedIds) {
+    if (state.busy || state.polling || state.mode !== 'player') return;
+    state.polling = true;
+    const owner = getSession()?.record?.id;
+    try {
+    for (const id of [...state.trackedIds]) {
       try {
         const response = await api('/api/tf2grand/coinflip/player-challenges/' + encodeURIComponent(id), 'GET');
         const match = response.match || {};
+        if (state.busy || getSession()?.record?.id !== owner || state.mode !== 'player') return;
         if (match.status === 'open' || match.status === 'matched' || match.status === 'settling') {
-          remaining.push(id);
+          continue;
         } else if (match.status === 'completed') {
-          renderPlayerMatchDetails(match);
+          state.busy = true;
+          renderServerUI();
+          try {
+            await revealPlayerCoin(match.result);
+            if (getSession()?.record?.id !== owner) return;
+            renderPlayerMatchDetails(match);
+            removeTrackedId(id);
           const session = getSession();
           const won = Boolean(session && (match.winnerId || match.winner) === session.record.id);
           setStatus('Your player challenge finished: ' + String(match.result || '').toUpperCase() + ' — ' + (won ? 'YOU WON' : 'YOU LOST') + '.', won ? 'success' : 'info');
           await refreshWallet(false);
+          } finally { state.busy = false; renderServerUI(); renderChallengeList(); }
         } else if (match.status === 'cancelled' || match.status === 'expired') {
+          removeTrackedId(id);
           setStatus('Your Coinflip challenge was ' + match.status + '. Reserved items have been released.', 'info');
           await refreshWallet(false);
         } else {
-          remaining.push(id);
+          continue;
         }
       } catch (error) {
         // A missing/deleted record or permission failure should not discard the tracked ID.
-        remaining.push(id);
+        continue;
       }
     }
-    state.trackedIds = [...new Set(remaining)];
-    saveTrackedIds();
+    } finally { state.polling = false; }
   }
 
   async function createPlayerChallenge() {
@@ -869,7 +882,10 @@
       const response = await api('/api/tf2grand/coinflip/player-challenges/' + encodeURIComponent(id) + '/accept', 'POST', { itemIds: ids });
       const match = response.match || {};
       if (id) addTrackedId(id);
-      await animateCoin(match.result || response.result);
+      const owner = getSession()?.record?.id;
+      await revealPlayerCoin(match.result || response.result);
+      if (getSession()?.record?.id !== owner) return;
+      removeTrackedId(id);
       let playerMatch = response.playerMatch || null;
       if (!playerMatch && id) {
         try {
@@ -893,15 +909,24 @@
     }
   }
 
-  function animateCoin(result) {
+  const wait = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+  async function revealPlayerCoin(result) {
+    const panel = $('cf-last-player-match');
+    if (panel) panel.hidden = true;
+    setStatus('Both players ready. Flipping coin…');
+    await wait(1000);
+    await animateCoin(result, true);
+  }
+
+  function animateCoin(result, player = false) {
     return new Promise((resolve) => {
       const coin = $('coin');
       const station = $('coin-container');
       const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const finalResult = result === 'tails' ? 'tails' : 'heads';
       if (!coin || !station || reduced) {
-        if (coin) coin.style.transform = finalResult === 'tails' ? 'rotateY(180deg)' : 'rotateY(0deg)';
-        resolve();
+        const finish = () => { if (coin) coin.style.transform = finalResult === 'tails' ? 'rotateY(180deg)' : 'rotateY(0deg)'; resolve(); };
+        if (player) window.setTimeout(finish, 4500); else finish();
         return;
       }
       station.classList.remove('coin-airborne', 'coin-settled');
@@ -910,14 +935,17 @@
       void coin.offsetWidth;
       requestAnimationFrame(() => requestAnimationFrame(() => {
         station.classList.add('coin-airborne');
-        coin.style.transition = 'transform 2950ms cubic-bezier(.11,.32,.19,1)';
+        const duration = player ? 4000 : 2950;
+        station.style.animationDuration = player ? '4000ms' : '';
+        coin.style.transition = 'transform ' + duration + 'ms cubic-bezier(.11,.32,.19,1)';
         const turns = 5;
         coin.style.transform = 'rotateY(' + (turns * 360 + (finalResult === 'tails' ? 180 : 0)) + 'deg)';
         window.setTimeout(() => {
           station.classList.remove('coin-airborne');
           station.classList.add('coin-settled');
-          window.setTimeout(resolve, 230);
-        }, 2950);
+          station.style.animationDuration = '';
+          window.setTimeout(resolve, player ? 500 : 230);
+        }, duration);
       }));
     });
   }
@@ -1053,7 +1081,7 @@
     });
     state.pollTimer = window.setInterval(() => {
       if (!document.hidden && getSession() && (state.mode === 'player' || state.trackedIds.length)) refreshChallenges(false);
-    }, 8000);
+    }, 2000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
