@@ -59,9 +59,10 @@ window.addEventListener('hashchange',route);document.addEventListener('DOMConten
     queued=false;
     if(typeof inventory==='undefined'||typeof createItemCard!=='function')return;
     const frag=document.createDocumentFragment();
-    const items=[...inventory].sort((a,b)=>Number(b.price||0)-Number(a.price||0));
+    const accountMode=window.TF2GRAND_ECONOMY?.active();
+    const items=[...(window.TF2GRAND_ECONOMY?.items()||inventory)].sort((a,b)=>Number(b.price||0)-Number(a.price||0));
     if(!items.length){const empty=document.createElement('p');empty.className='empty-small';empty.textContent='Your backpack is empty. Open cases to collect items.';frag.append(empty);}
-    for(const item of items){frag.append(createItemCard(item,{inventoryId:item.uid,showActions:true}));}
+    for(const item of items){frag.append(createItemCard(item,{inventoryId:item.uid,showActions:!accountMode}));}
     preview.replaceChildren(frag);
   }
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(refresh);}
