@@ -101,7 +101,7 @@ function renderChampionItemList() {
   items.forEach(item => {
     const chosen = Champion.selectedItems.includes(item.uid);
     const row = createElement('button',`champion-wager-item ${qualityClass(item.rarity)} ${chosen ? 'selected':''}`); row.type = 'button';
-    row.disabled = Champion.battleRunning;
+    row.disabled = Champion.battleRunning && !(Survival.active&&!Survival.human&&!Survival.fighting);
     row.setAttribute('aria-pressed',String(chosen)); row.appendChild(itemImage(item));
     const copy = createElement('div','champion-wager-item-info');
     copy.append(createElement('span','',item.name),createElement('small','',`${money(item.price)} ⛃`));
@@ -110,7 +110,7 @@ function renderChampionItemList() {
   }); box.replaceChildren(frag);
 }
 function toggleChampionItem(uid) {
-  if (Champion.battleRunning || !availableChampionItem(championItem(uid))) return;
+  if ((Champion.battleRunning && !(Survival.active&&!Survival.human&&!Survival.fighting)) || !availableChampionItem(championItem(uid))) return;
   if (Champion.selectedItems.includes(uid)) Champion.selectedItems = Champion.selectedItems.filter(id => id !== uid);
   else Champion.selectedItems.push(uid);
   renderChampionItemList(); updateChampionWagerDisplay();
@@ -264,7 +264,7 @@ function championTurn() {
 function championAttack(attacker) {
   if (!Champion.battleRunning) return;
   const weapon = randomArrayItem(CHAMPION_WEAPONS);
-  const attackerName = attacker==='player' ? `🏆 ${Survival.name}`:`🐟 ${Champion.botName}`;
+  const attackerName = attacker==='player' ? `${Survival.emoji} ${Survival.name}`:`${Champion.rivalEmoji||"🐟"} ${Champion.botName}`;
   const defenderName = attacker==='player' ? Champion.botName:Survival.name;
   const roll = Math.random();
   if (roll < CHAMPION_MISS_CHANCE) {
@@ -387,7 +387,7 @@ function resetChampion() {
 
 
 // Guest-only survival arena. Account games remain blocked by economy-core.
-const Survival={active:false, fighting:false, name:'YOU', human:true, pool:[], deadline:0, arrival:0, windowEnd:0, tick:null};
+const Survival={emoji:"🏆",active:false, fighting:false, name:'YOU', human:true, pool:[], deadline:0, arrival:0, windowEnd:0, tick:null};
 const survivalSigned=()=>!!window.TF2GRAND_ACCOUNT?.getSession();
 const poolValue=items=>fromCents(items.reduce((n,i)=>n+cents(i.price),0));
 function scheduleChampionWindow(start){
@@ -395,8 +395,11 @@ function scheduleChampionWindow(start){
  Survival.arrival=Math.random()<.30?start+Math.floor(Math.random()*20000):Infinity;
 }
 function survivalDisplay(){
+ const core=$("champion-battle").querySelector(".arena-player .arena-hp-core"); if(core){core.replaceChildren(document.createTextNode(Survival.emoji),createElement("small","",Survival.name));}
+ const menu=$("champion-menu"); const canChallenge=!Survival.human&&!Survival.fighting; menu.hidden=!canChallenge; $("champion-start-btn").textContent=canChallenge?"CHALLENGE THE CHAMPION":"CLAIM THE THRONE";
  const left=Math.max(0,Math.ceil((Survival.deadline-Date.now())/1000));
  $('champion-survival-clock').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')} · ${Survival.name} · ⛃ ${money(poolValue(Survival.pool))}`;
+ const rivalCore=$("champion-battle").querySelector(".arena-bot .arena-hp-core"); if(rivalCore)rivalCore.replaceChildren(document.createTextNode(Survival.fighting?(Champion.rivalEmoji||"🐟"):"⚔"),createElement("small","",Survival.fighting?Champion.botName:"CHALLENGER"));
  const title=$('champion-battle').querySelector('.arena-player h3'); if(title)title.textContent=Survival.name;
 }
 function survivalWait(){
@@ -405,7 +408,7 @@ function survivalWait(){
  $('champion-battle-player-stake').textContent=money(Champion.totalPlayerWager)+' ⛃';
  $('champion-battle-bot-stake').textContent='—'; $('champion-arena-bot-name').textContent='AWAITING CHALLENGER';
  renderChampionBattleStake('player',Survival.pool,0); renderChampionBattleStake('bot',[],0); updateChampionHP();
- $('champion-battle-status').textContent='Defending the throne'; survivalDisplay();
+ $('champion-battle-status').textContent='Defending the throne'; survivalDisplay(); refreshChampionInventory();
 }
 function survivalBot(){
  const value=cents(poolValue(Survival.pool)); const min=Math.ceil(value*.30), max=Math.floor(value*1.8);
@@ -424,21 +427,30 @@ function survivalTick(){
  survivalDisplay(); if(Survival.fighting)return;
  const now=Date.now(); if(now>=Survival.deadline)return survivalFinish();
  if(now>=Survival.arrival){Survival.arrival=Infinity;const bot=survivalBot();if(bot){
-  Survival.fighting=true; Champion.botName=getRandomAquaticBot(Survival.name).name; Champion.botItems=bot.items; Champion.botCoins=0; Champion.totalBotWager=bot.total;
+  Survival.fighting=true; const rival=getRandomAquaticBot(Survival.name); Champion.botName=rival.name; Champion.rivalEmoji=rival.emoji||"🐟"; Champion.rivalHuman=false; Champion.botItems=bot.items; Champion.botCoins=0; Champion.totalBotWager=bot.total;
   const a=poolValue(Survival.pool),b=bot.total; Champion.playerMax=a>b?Math.round(100*(1+.1*a/b)):100; Champion.botMax=b>a?Math.round(100*(1+.1*b/a)):100;
   beginChampionBattle(); survivalDisplay(); return;
  }}
  if(now>=Survival.windowEnd)scheduleChampionWindow(now);
 }
 startChampionBattle=function(){
- if(survivalSigned()||Survival.active||Champion.battleRunning)return;
+ if(survivalSigned())return;
+ if(Survival.active){
+  if(Survival.human||Survival.fighting||Date.now()>=Survival.deadline)return;
+  const items=Champion.selectedItems.map(championItem).filter(availableChampionItem); if(!items.length||poolValue(items)<=0)return siteAlert('Select unlocked items.');
+  const ids=new Set(items.map(i=>i.uid)); inventory=inventory.filter(i=>!ids.has(i.uid)); Champion.selectedItems=[];
+  Survival.fighting=true; Champion.rivalHuman=true; Champion.rivalEmoji='🏆'; Champion.botName='YOU'; Champion.botItems=items; Champion.botCoins=0; Champion.totalBotWager=poolValue(items);
+  const a=poolValue(Survival.pool),b=Champion.totalBotWager; Champion.playerMax=a>b?Math.round(100*(1+.1*a/b)):100; Champion.botMax=b>a?Math.round(100*(1+.1*b/a)):100;
+  refreshEconomy(); awardSpendXP(b,'champion'); beginChampionBattle(); survivalDisplay(); return;
+ }
+ if(Champion.battleRunning)return;
  if(typeof CaseBattle!=='undefined'&&CaseBattle.running)return siteAlert('Finish Case Battle first.');
  const items=Champion.selectedItems.map(championItem).filter(availableChampionItem); if(!items.length||poolValue(items)<=0)return siteAlert('Select unlocked items.');
  const ids=new Set(items.map(i=>i.uid));
  // An interrupted guest run forfeits the stake rather than allowing reload refunds.
  localStorage.setItem(CHAMPION_ESCROW_KEY,JSON.stringify({status:'survival',items,coins:0}));
  inventory=inventory.filter(i=>!ids.has(i.uid)); Champion.selectedItems=[]; Champion.coinWager=0;
- Object.assign(Survival,{active:true,fighting:false,name:'YOU',human:true,pool:items,deadline:Date.now()+120000}); Champion.battleRunning=true;
+ Object.assign(Survival,{active:true,fighting:false,name:'YOU',emoji:'🏆',human:true,pool:items,deadline:Date.now()+120000}); Champion.battleRunning=true;
  refreshEconomy(); awardSpendXP(poolValue(items),'champion');
  $('champion-menu').hidden=true; $('champion-battle').hidden=false; $('champion-result').hidden=true;
  clearChampionBattleLog(); scheduleChampionWindow(Date.now()); survivalWait(); Survival.tick=setInterval(survivalTick,250);
@@ -447,9 +459,9 @@ finishChampionBattle=function(){
  if(!Survival.active||!Survival.fighting)return;
  clearTimeout(Champion.battleTimer); Champion.battleTimer=null;
  Survival.pool=Survival.pool.concat(Champion.botItems);
- if(Champion.playerHP<=0){Survival.name=Champion.botName; Survival.human=false; Survival.deadline=Date.now()+120000; scheduleChampionWindow(Date.now()); addChampionLog(`${Survival.name} takes the throne.`);}
+ if(Champion.playerHP<=0){Survival.name=Champion.botName; Survival.human=!!Champion.rivalHuman; Survival.emoji=Champion.rivalEmoji||"🐟"; Survival.deadline=Date.now()+120000; scheduleChampionWindow(Date.now()); addChampionLog(`${Survival.name} takes the throne.`);}
  else addChampionLog(`${Survival.name} defended the throne.`);
- survivalWait(); survivalTick();
+ survivalWait(); refreshChampionInventory(); survivalTick();
 };
 function survivalFinish(){
  if(!Survival.active)return; Survival.active=false; clearInterval(Survival.tick); Champion.battleRunning=false;

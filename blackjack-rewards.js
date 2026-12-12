@@ -359,7 +359,6 @@ function chooseFreeCaseAmount(){
 }
 async function openFreeCoinsCase(){
   if(FreeCoinsCase.opening||Date.now()<FreeCoinsCase.nextAt)return;
-  if(typeof CaseBattle!=='undefined'&&CaseBattle.running || Upgrader.upgrading || isFlipping || isSpinning || Blackjack.running || typeof Champion!=='undefined'&&Champion.battleRunning)return siteAlert('Finish the active game before opening your free coin case.');
   FreeCoinsCase.opening=true;
   const prize=chooseFreeCaseAmount();
 
