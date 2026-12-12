@@ -101,7 +101,24 @@ for(let i=0;i<count;i++){
 }
 let lastTick=-1,minute=0;let timer=setInterval(()=>{if(jp!==round){clearInterval(timer);return;}let t=Math.max(0,Math.ceil((round.end-Date.now())/1000));if(t!==lastTick){lastTick=t;el('jp-clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');el('jp-progress').value=t;}const elapsed=Math.min(2,Math.floor((180-t)/60));if(elapsed>minute&&t>0){while(minute<elapsed){minute++;for(const p of round.players){const personality=window.TF2BotPersonalities?.topUp(p.name)||{chance:.16,min:.25,max:.65};if(p.you||Math.random()>=personality.chance)continue;const value=sum(p.items),min=value*personality.min,max=Math.min(value*personality.max,20000-value,jpBotBudget(p.name));if(max>=min){const extra=jpAffordableItems(min,max);if(sum(extra)>0){p.items.push(...extra);window.TF2BotLedger?.wager(p.name,sum(extra));}}}}jpBalanceBotWagers(round);jpRender();}if(Date.now()<round.end)return;clearInterval(timer);round.closed=true;el('jp-deposit').disabled=true;let total=round.players.reduce((s,p)=>s+sum(p.items),0);function weighted(){let r=Math.random()*total;return round.players.find(p=>(r-=sum(p.items))<0)||round.players.at(-1);}let w=weighted();if(!w){jp=null;el('jp-deposit').disabled=false;return;}let track=el('jp-track'), reel=el('jp-reel');track.style.transition='none';track.style.transform='translateX(0)';track.replaceChildren(...Array.from({length:85},(_,i)=>{let person=i===70?w:weighted();let node=createElement('div','jp-spin-tile');node.append(createElement('strong','',person.emoji||'★'),createElement('span','',person.name));return node;}));msg('jackpot','Selecting winner…');const spin=()=>{let target=track.children[70];let offset=reel.clientWidth/2-target.offsetLeft-target.offsetWidth/2;track.style.transition='transform 6s cubic-bezier(.12,.72,.15,1)';track.style.transform=`translateX(${offset}px)`;};requestAnimationFrame(()=>requestAnimationFrame(spin));setTimeout(()=>{if(!w.you)window.TF2BotLedger?.payout(w.name,total);let all=settleJP(round,w);if(w.you){refreshEconomy();recordWin('Jackpot',{prizeItems:all});}msg('jackpot',`${w.name} wins ${fmt(total)}!`);jp=null;el('jp-deposit').disabled=false;jpInventory();},6300);},500);jpRender();return true;}
 function jpRender(){if(!jp||el('jackpot-section').hidden||!el('jackpot-section').getClientRects().length)return;let total=jp.players.reduce((s,p)=>s+sum(p.items),0);el('jp-total').textContent='⛃ '+fmt(total);el('jp-players').replaceChildren(...jp.players.map(p=>createElement('p','',`${p.emoji||'★'} ${p.name} · ${fmt(sum(p.items))} · ${total?(100*sum(p.items)/total).toFixed(2):0}%`)));const pot=el('jp-pot');const entries=jp.players.flatMap(p=>p.items);if(pot._round!==jp||pot.children.length>entries.length){pot.replaceChildren();pot._round=jp;pot._entries=[];}const previous=pot._entries||[];if(previous.length>entries.length||previous.some((item,i)=>item!==entries[i])){pot.replaceChildren();}pot.append(...entries.slice(pot.children.length).map(card));pot._entries=entries;}
-let games={};
+let games={}, accountBoards={}, boardBusy={}, boardPending={}, boardToken=null;
+const boardSession=()=>window.TF2GRAND_ACCOUNT?.getSession();
+function boardState(id){return boardSession()?accountBoards[id]:games[id];}
+async function boardRequest(id,action,extra={}){
+ const session=boardSession();if(!session||boardBusy[id])return;
+ const token=session.token;boardBusy[id]=true;el(id+'-start').disabled=true;el(id+'-cash').disabled=true;el(id+'-board').querySelectorAll('button').forEach(b=>b.disabled=true);
+ try{const r=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/boards',{method:'POST',token,body:{mode:id,action,...extra}});if(boardSession()?.token!==token)return;
+ if(action==='start'||action==='status')delete boardPending[id];
+ if(r.game){const g=r.game;accountBoards[id]={...g,n:g.stake/100,opened:new Set(g.opened),traps:new Set(g.traps||[])};el(id+'-bet').value=g.stake/100;if(id==='tower')el('tower-risk').value=g.risk;else{el('mines-size').value=g.size;el('mines-count').value=g.m;}msg(id,g.active?'Game active · select a tile':g.win?`Collected ${fmt(g.payout/100)} · ${g.mult.toFixed(2)}×`:`Hit a trap. Returned ${fmt(g.payout/100)} coins.`);}else{delete accountBoards[id];el(id+'-pay').textContent='';if(id==='mines')el('mines-size').onchange?.();}
+ await window.TF2GRAND_ECONOMY?.refresh();
+ }catch(e){if(boardSession()?.token===token){if(action==='start'&&/Invalid wager|safe payout limit/.test(e.message))delete boardPending[id];msg(id,e.message+' · use Start or reopen the game to refresh.');}}
+ finally{if(boardSession()?.token===token){boardBusy[id]=false;if(accountBoards[id])draw(id);else{el(id+'-start').disabled=false;el(id+'-cash').disabled=true;}}}
+}
+function syncBoards(){const token=boardSession()?.token||null;if(token!==boardToken){boardToken=token;accountBoards={};boardBusy={};boardPending={};for(const id of ['mines','tower']){if(!el(id+'-board'))continue;board(id);if(token)boardRequest(id,'status');else if(games[id])draw(id);}}}
+window.addEventListener('tf2grand:accountchange',syncBoards);
+document.addEventListener('click',e=>{const tab=e.target.closest?.('[data-game-tab]');const id=tab?.dataset.gameTab;if(boardSession()&&['mines','tower'].includes(id))boardRequest(id,'status');});
+window.addEventListener('focus',()=>{syncBoards();if(boardSession())for(const id of ['mines','tower'])if(el(id+'-board'))boardRequest(id,'status');});
+
 const RISK_EXPONENT={low:.78,medium:.88,high:.96};
 const RISK_NAMES={low:'Low',medium:'Medium',high:'High'};
 function survivalProbability(g,safe){
@@ -125,10 +142,11 @@ function board(id){
   const towerRiskControl='<label>Risk <select id="tower-risk"><option value="low">Low · 1 trap per row</option><option value="medium">Medium · 2 traps per row</option><option value="high" selected>High · 3 traps per row</option></select></label>';
   el(id+'-body').innerHTML=`<div class="ex-split"><div>${bet(id)}${tower?towerRiskControl:'<label>Grid <select id="mines-size">'+[4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')+'</select></label><label>Mines <input id="mines-count" type="number" value="4" min="1" max="15"></label><p class="ex-hint">Payout odds are calculated from the number of mines on the selected grid.</p>'}${btn(id+'-start','Start game')}${btn(id+'-cash','Cash out')}<p id="${id}-pay"></p></div><div class="ex-board" id="${id}-board"></div></div>`;
   el(id+'-cash').disabled=true;
-  const preview=()=>{if(games[id]?.active)return;let size=tower?4:Number(el('mines-size').value),node=el(id+'-board');node.style.gridTemplateColumns=`repeat(${size},minmax(0,1fr))`;node.replaceChildren(...Array.from({length:tower?36:size*size},()=>{let b=createElement('button','ex-tile','⬡');b.disabled=true;return b;}));};
+  const preview=()=>{if(boardState(id)?.active)return;let size=tower?4:Number(el('mines-size').value),node=el(id+'-board');node.style.gridTemplateColumns=`repeat(${size},minmax(0,1fr))`;node.replaceChildren(...Array.from({length:tower?36:size*size},()=>{let b=createElement('button','ex-tile','⬡');b.disabled=true;return b;}));};
   preview();
   if(!tower)el('mines-size').onchange=preview;
   el(id+'-start').onclick=()=>{
+    if(boardSession()){if(boardBusy[id])return;if(accountBoards[id]?.active)return boardRequest(id,'status');const body=boardPending[id]||{requestId:crypto.randomUUID(),stake:cents(wager(id)),size:tower?4:Number(el('mines-size').value),risk:tower?el('tower-risk').value:null,m:tower?null:Number(el('mines-count').value)};boardPending[id]=body;return boardRequest(id,'start',body);}
     if(games[id]?.active)return;
     let n=wager(id),size=tower?4:Number(el('mines-size').value);
     let risk=tower?el('tower-risk').value:null;
@@ -141,10 +159,10 @@ function board(id){
     draw(id);
     msg(id,tower?`${RISK_NAMES[risk]} risk · ${m} trap${m===1?'':'s'} per row.`:`${m} mines on a ${size}×${size} grid · payout scales with mine count.`);
   };
-  el(id+'-cash').onclick=()=>finish(id,true);
+  el(id+'-cash').onclick=()=>boardSession()?boardRequest(id,'cash',{id:accountBoards[id]?.id}):finish(id,true);
 }
 function draw(id){
-  let g=games[id],node=el(id+'-board');
+  let g=boardState(id),node=el(id+'-board');
   node.style.gridTemplateColumns=`repeat(${g.size},minmax(0,1fr))`;node.replaceChildren();
   for(let j=0;j<g.total;j++){
     let i=g.tower?(g.rows-1-Math.floor(j/g.size))*g.size+j%g.size:j;
@@ -152,6 +170,7 @@ function draw(id){
     let b=createElement('button','ex-tile '+(revealed?(g.traps.has(i)?'bad':'good'):''),revealed?(g.traps.has(i)?'✹':'✦'):'⬡');
     b.disabled=!g.active||g.opened.has(i)||(g.tower&&Math.floor(i/g.size)!==g.safe);
     b.onclick=()=>{
+      if(boardSession())return boardRequest(id,'reveal',{id:g.id,tile:i});
       g.opened.add(i);
       if(g.traps.has(i))return finish(id,false);
       g.safe++;g.mult=calculateBoardMultiplier(g);
@@ -349,5 +368,5 @@ function setupCrashTabRouting(){
 let mission=null;
 function mvm(){el('mvm-body').innerHTML=`<div class="ex-hero"><span>ROBOT RAID · CASH OUT BEFORE THE BOMB DROPS</span><strong id="mvm-mult">1.00×</strong><div id="mvm-wave">AWAITING DEPLOYMENT</div></div><div class="ex-mvm"><div class="ex-robot">🤖</div><div id="mvm-track" class="mvm-track"></div></div>${bet('mvm')}<div class="ex-actions">${btn('mvm-start','Deploy wager')}${btn('mvm-attack','Fight next wave')}${btn('mvm-cash','Extract loot')}</div><p>Six waves. Each wave has a rising chance of failure. Extract after any successful wave, or risk your entire stake for a higher payout.</p>`;let odds=[.9,.83,.75,.64,.52,.4],mult=[1.06,1.22,1.52,2.1,3.55,7.8];function show(){let g=mission;el('mvm-mult').textContent=(g?.wave?mult[g.wave-1]:1).toFixed(2)+'×';el('mvm-wave').textContent=g?.active?'NEXT WAVE '+(g.wave+1)+' · '+Math.round(odds[g.wave]*100)+'% survival':g?'MISSION ENDED':'AWAITING DEPLOYMENT';el('mvm-track').replaceChildren(...odds.map((o,i)=>createElement('span','ex-player-tile '+(i<(g?.wave||0)?'cleared':''),`W${i+1} · ${mult[i]}×`)));el('mvm-start').disabled=!!g?.active;el('mvm-attack').disabled=!g?.active;el('mvm-cash').disabled=!g?.active||!g.wave;}function cash(){let g=mission;if(!g?.active||!g.wave)return;g.active=false;let n=g.n*mult[g.wave-1];credit(n,'Mann vs. Machine');msg('mvm','Extracted ⛃ '+fmt(n));show();}el('mvm-start').onclick=()=>{if(mission?.active)return;let n=wager('mvm');if(!debit(n))return msg('mvm','Invalid wager');mission={active:true,n,wave:0};msg('mvm','Robots approaching!');show();};el('mvm-attack').onclick=()=>{let g=mission;if(!g?.active)return;if(Math.random()>=odds[g.wave]){g.active=false;msg('mvm','Bomb detonated — stake lost');show();return;}g.wave++;msg('mvm','Wave cleared!');if(g.wave===6)cash();else show();};el('mvm-cash').onclick=cash;show();}
 window.TF2GRAND_EXTRA_BUSY=()=>bets.length>0 || !!jp?.players?.some(p=>p.you) || Object.values(games).some(g=>g.active) || !!crashRound?.active || !!mission?.active;
-document.addEventListener('DOMContentLoaded',()=>{setupCrashTabRouting();recoverJP();refreshEconomy();roulette();jackpot();board('mines');board('tower');crashMode();mvm();document.querySelector('[data-game-tab="jackpot"]').addEventListener('click',()=>{jpInventory();jpRender();});});
+document.addEventListener('DOMContentLoaded',()=>{setupCrashTabRouting();recoverJP();refreshEconomy();roulette();jackpot();board('mines');board('tower');syncBoards();crashMode();mvm();document.querySelector('[data-game-tab="jackpot"]').addEventListener('click',()=>{jpInventory();jpRender();});});
 })();

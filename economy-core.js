@@ -40,6 +40,7 @@ function guard(e){
  }
  if(e.target.closest?.('#open-btn')&&typeof window.TF2GRAND_ACCOUNT_CASES==='function')return;
  if(e.target.closest?.('#upgrader-section')&&typeof window.TF2GRAND_ACCOUNT_UPGRADE==='function')return;
+ if(e.target.closest?.('#mines-section,#tower-section'))return;
  if(e.target.closest?.('#champion-section')||e.target.closest?.('[data-account-withdraw]')||!e.target.closest?.(blocked))return;
  e.preventDefault();e.stopImmediatePropagation();if(e.type==='click')siteAlert('This feature is temporarily guest-only until account transactions are implemented.');
 }
