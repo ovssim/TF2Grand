@@ -31,11 +31,18 @@
     (typeof Champion !== 'undefined' && Champion.battleRunning) ||
     (typeof Blackjack !== 'undefined' && Blackjack.running);
 
-  function redeemPromoCode(input, status) {
+  async function redeemPromoCode(input, status) {
     if (!input) return;
     const code = input.value.trim().toUpperCase();
     if (!code) return setStatus(status, 'Enter a promo code first.', 'error');
 
+    const session=window.TF2GRAND_ACCOUNT?.getSession();
+    if(session){
+      try { await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/economy/promo',{method:'POST',token:session.token,body:{code}});
+        if(window.TF2GRAND_ACCOUNT.getSession()?.token!==session.token)return;
+        input.value=''; setStatus(status,'Code redeemed to your account.','success'); await window.TF2GRAND_ECONOMY.refresh();
+      } catch(e){setStatus(status,e.message,'error');} return;
+    }
     const codes = window.TF2GRAND_PROMO_CODES;
     const reward = codes && Object.prototype.hasOwnProperty.call(codes, code) ? codes[code] : null;
     if (!reward || typeof reward !== 'object' || Array.isArray(reward))
