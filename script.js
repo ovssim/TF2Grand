@@ -606,6 +606,7 @@ function getRandomItem(items) {
   return valid[valid.length-1];
 }
 async function openCases(count = 1) {
+  if(window.TF2GRAND_ECONOMY?.active()) return window.TF2GRAND_ACCOUNT_CASES?.("direct",count);
   if (isSpinning || (typeof CaseBattle!=='undefined'&&CaseBattle.running) || !currentCase || !$('spinner-strip')) return;
   const quantity = Math.max(1,Math.min(10,Math.floor(Number(count) || 1)));
   isSpinning = true; updateCoins();
