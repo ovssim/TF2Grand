@@ -8,49 +8,23 @@
   const $ = (id) => document.getElementById(id);
   const API_ROOT = String(window.TF2GRAND_POCKETBASE_URL || 'http://127.0.0.1:8090').replace(/\/+$/, '');
   const TRACKED_KEY = 'tf2grand_coinflip_challenges_v1';
-  const BOT_EMOJIS = Object.freeze({
-    'fishbot': '🐟',
-    'zenith': '🌌',
-    'freakybot': '👻',
-    'terry the lobster': '🦞',
-    'estrella': '⭐',
-    'its shrimple': '🦐',
-    'milk bags': '🥛',
-    '24/7 painted hats': '🎩',
-    'mentalherbs': '🌿',
-    'frostbyte': '❄️',
-    'critter': '🐾',
-    'dog-ino': '🐶',
-    'mhs-o': '🤖',
-    'sovi': '🦊',
-    'mahoraga': '♻️',
-    'anchovi ace': '🐟',
-    'bean': '🫘',
-    'big man fred': '💪',
-    'doomzics': '💀',
-    'mufat': '🐡',
-    'shrimpstacked': '🦐',
-    'crab rangoon': '🦀',
-    'jellyfish jumper': '🪼',
-    'great white': '🦈',
-    'turkey': '🦃',
-    'foster': '🏃',
-    'king': '👑',
-    'dastard(ly)': '🎭',
-    'winston': '🦍',
-    'pootis': '🍗',
-    'mack': '🔧',
-    'mackenzie': '🌷',
-    'william': '🎩',
-    'nicole': '🌸',
-    'grug': '🪨',
-    'tide turner': '🌊',
-    'irislayla': '🌺'
-  });
-
+  // Reuse the exact bot emoji catalogue from blackjack-rewards.js.
+  // That file declares AQUATIC_BOTS before this deferred script is loaded.
   function botEmoji(name) {
     const key = String(name || '').trim().toLowerCase();
-    return BOT_EMOJIS[key] || '🤖';
+    try {
+      if (typeof AQUATIC_BOTS !== 'undefined' && Array.isArray(AQUATIC_BOTS)) {
+        const match = AQUATIC_BOTS.find((entry) =>
+          entry && String(entry.name || '').trim().toLowerCase() === key
+        );
+        if (match && typeof match.emoji === 'string' && match.emoji.trim()) {
+          return match.emoji;
+        }
+      }
+    } catch (_) {
+      // Keep the Coinflip UI usable if the rewards catalogue fails to load.
+    }
+    return '🤖';
   }
 
   function updateRivalAppearance(name) {
