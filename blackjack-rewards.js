@@ -456,6 +456,7 @@ function renderBlackjackSelection(){
   $('bj-clear').disabled=Blackjack.running||!stake.length;
   $('bj-deal').disabled=Blackjack.running||coinBet>coins||itemValue+coinBet<=0;
   $('bj-hit').disabled=!Blackjack.running||Blackjack.busy;
+  if($('bj-split')) blackjackExtraButtons();
   $('bj-stand').disabled=!Blackjack.running||Blackjack.busy;
   const panel=$('bj-current-wager');
   if(panel){
@@ -507,13 +508,14 @@ function blackjackResetAfter(){
   renderBlackjackSelection();
 }
 async function blackjackDeal(){
+  if(signedRewardAccount())return siteAlert('Account Blackjack is not available in this preview.');
   if(Blackjack.running || (typeof CaseBattle!=='undefined'&&CaseBattle.running))return;
   const stake=blackjackSelection();const coinsBet=blackjackCoinWager();
   const itemValue=fromCents(stake.reduce((n,item)=>n+cents(item.price),0));
   if(cents(coinsBet)>cents(coins)||cents(coinsBet)<0||cents(itemValue+coinsBet)<1)return siteAlert('Choose an affordable virtual coin wager or one or more items.');
   if(stake.length!==Blackjack.selectedUids.length||stake.some(item=>!blackjackEligible(item)))return siteAlert('Some of your selected items are no longer available.');
   const ids=new Set(stake.map(item=>item.uid));if(ids.size!==stake.length)return siteAlert('Duplicate wager selections are not allowed.');
-  Blackjack.running=true;Blackjack.busy=true;Blackjack.settled=false;Blackjack.wagerItems=stake.map(item=>({...item}));Blackjack.wagerCoins=coinsBet;
+  Blackjack.extraGame=null;Blackjack.running=true;Blackjack.busy=true;Blackjack.settled=false;Blackjack.wagerItems=stake.map(item=>({...item}));Blackjack.wagerCoins=coinsBet;
   Blackjack.dealer=getRandomAquaticBot(Blackjack.dealer?.name||'');window.TF2BotLedger?.wager(Blackjack.dealer.name,itemValue+coinsBet);$('bj-dealer-name').textContent=Blackjack.dealer.name.toUpperCase();
   localStorage.setItem(BLACKJACK_ESCROW_KEY,JSON.stringify({status:'pending',coins:coinsBet,items:Blackjack.wagerItems}));
   coins=fromCents(cents(coins)-cents(coinsBet));
@@ -535,6 +537,7 @@ async function blackjackDeal(){
   }
 }
 async function blackjackHit(){
+  if(Blackjack.extraGame)return blackjackExtraAction("hit");
   if(!Blackjack.running||Blackjack.settled||Blackjack.busy)return;
   Blackjack.busy=true;renderBlackjackSelection();blackjackSetStatus('DRAWING A CARD...');
   await new Promise(resolve=>setTimeout(resolve,window.matchMedia('(prefers-reduced-motion: reduce)').matches?25:420));
@@ -546,6 +549,7 @@ async function blackjackHit(){
   else{Blackjack.busy=false;blackjackSetStatus('CARD DRAWN · HIT OR STAND');renderBlackjackSelection();}
 }
 async function blackjackStand(fromNatural=false,alreadyBusy=false){
+  if(Blackjack.extraGame)return blackjackExtraAction("stand");
   if(!Blackjack.running||Blackjack.settled||(!alreadyBusy&&Blackjack.busy))return;
   Blackjack.busy=true;renderBlackjackSelection();
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,window.matchMedia('(prefers-reduced-motion: reduce)').matches?25:ms));
@@ -617,6 +621,7 @@ function setupBlackjack(){
   $('bj-deal').onclick=blackjackDeal;
   $('bj-hit').onclick=blackjackHit;
   $('bj-stand').onclick=()=>blackjackStand();
+  for(const [id,label,action] of [['bj-split','SPLIT','split'],['bj-double','DOUBLE DOWN','double']]){const b=createElement('button','theme-btn',label);b.id=id;b.type='button';b.disabled=true;b.onclick=()=>blackjackExtraAction(action);$('bj-stand').parentNode.append(b);}
   blackjackRenderHands();renderBlackjackSelection();
 }
 
@@ -628,3 +633,24 @@ document.addEventListener('DOMContentLoaded',()=>{
   const inventoryEvents=new MutationObserver(()=>{if(!Blackjack.running)renderBlackjackSelection();});
   if($('inventory'))inventoryEvents.observe($('inventory'),{childList:true});
 });
+
+// Guest-only extra actions. Additional stakes are paid in virtual coins.
+function blackjackExtraState(){
+ if(Blackjack.extraGame)return Blackjack.extraGame;
+ return {shoe:Blackjack.shoe,dealer:Blackjack.dealerHand,hands:[{cards:Blackjack.playerHand,stake:cents(Blackjack.wagerCoins),split:false,done:false}],turn:0,finished:false,payout:0};
+}
+function blackjackExtraButtons(){
+ const allowed=Blackjack.running&&!Blackjack.busy&&!signedRewardAccount()&&!Blackjack.wagerItems.length&&Blackjack.wagerCoins>0;
+ const o=allowed?TF2BlackjackRules.options(blackjackExtraState(),cents(coins)):{};
+ $('bj-split').disabled=!o.split;$('bj-double').disabled=!o.double;
+}
+function blackjackExtraAction(action){
+ if(!Blackjack.running||Blackjack.busy||signedRewardAccount()||Blackjack.wagerItems.length)return;
+ let next;try{next=TF2BlackjackRules.act(blackjackExtraState(),action,cents(coins));}catch(e){return siteAlert(e.message);}
+ const g=next.game;Blackjack.extraGame=g;
+ if(next.debit){Blackjack.wagerCoins=fromCents(cents(Blackjack.wagerCoins)+next.debit);localStorage.setItem(BLACKJACK_ESCROW_KEY,JSON.stringify({status:'pending',coins:Blackjack.wagerCoins,items:[]}));coins=fromCents(cents(coins)-next.debit);updateCoins();}
+ Blackjack.playerHand=g.hands[Math.min(g.turn,g.hands.length-1)].cards;Blackjack.dealerHand=g.dealer;Blackjack.hideDealer=!g.finished;blackjackRenderHands();
+ const summary=g.hands.map((h,i)=>`HAND ${i+1}: ${h.cards.map(c=>c.rank+c.suit).join(' ')} (${TF2BlackjackRules.value(h.cards)})${h.result?' '+h.result.toUpperCase():''}`).join(' | ');
+ if(!g.finished){blackjackSetStatus(summary+' · PLAY HAND '+(g.turn+1));renderBlackjackSelection();return;}
+ Blackjack.settled=true;coins=fromCents(cents(coins)+g.payout);localStorage.removeItem(BLACKJACK_ESCROW_KEY);awardSpendXP(Blackjack.wagerCoins,'blackjack');updateCoins();blackjackSetStatus(summary);Blackjack.extraGame=null;blackjackResetAfter();refreshEconomy();siteAlert(summary+'\nTotal returned: '+money(fromCents(g.payout)), 'BLACKJACK RESULT');
+}
