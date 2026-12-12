@@ -829,8 +829,11 @@
       await refreshWallet(false);
       setStatus(String(result || '').toUpperCase() + ' — ' + (playerWon ? 'VICTORY!' : 'DEFEAT.'), playerWon ? 'success' : 'info');
     } catch (error) {
+      // A failed bot/play request is transactionally rolled back by PocketBase.
+      // Keep the exact quote and its rendered reward pool available for retry.
+      // refreshWallet() calls refreshPreview(), which would generate a new bot
+      // quote and make it appear that Flip merely refreshed the reward pool.
       setStatus(error.message, 'error');
-      try { await refreshWallet(false); } catch (_) {}
     } finally {
       state.busy = false;
       renderServerUI();
