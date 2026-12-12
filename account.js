@@ -234,6 +234,8 @@
     button.disabled = true;
     setStatus('Creating your account…', 'info');
     try {
+      if (!window.TF2GRAND_TRANSFER) throw new Error('Guest transfer script is missing. Refresh the site.');
+      window.TF2GRAND_TRANSFER.preview();
       // Do not send an email field. This matches the username-only Create rule.
       await api('/api/collections/' + COLLECTION + '/records', {
         method: 'POST',
@@ -255,6 +257,8 @@
       saveSession(result);
       registerForm.reset();
       renderSignedInPanel();
+      setStatus("Account created. Transferring guest progress…", "info");
+      await window.TF2GRAND_TRANSFER.run();
     } catch (error) {
       setStatus(error.message, 'error');
     } finally {

@@ -101,7 +101,8 @@
   }
   function safeImageUrl(value) {
     var raw = String(value || '').trim();
-    if (/^https?:\/\//i.test(raw) || /^\//.test(raw) || /^\.\//.test(raw)) return raw;
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (/^(?:\.\/|\/)?images\//i.test(raw)) return new URL(raw.replace(/^\//,''), document.baseURI).href;
     return '';
   }
   function itemCard(item, selected, onClick, compact) {
@@ -110,8 +111,10 @@
     button.setAttribute('aria-pressed', selected ? 'true' : 'false');
     var imageWrap = el('span', 'trade-item-art');
     var source = safeImageUrl(item.image);
+    var palette={common:'#aab0aa',rare:'#79baf1',vintage:'#79baf1',legendary:'#f2cf6c',strange:'#ffa64d',mythical:'#ef55df',unusual:'#ef55df',genuine:'#74d386',haunted:'#58d9b3',collector:'#ff555f',top:'#62e7d9',voro:'#f079b7'};
+    button.style.borderColor=palette[String(item.rarity||'').toLowerCase()]||palette.common;
     if (source) {
-      var image = el('img', ''); image.src = source; image.alt = ''; image.loading = 'lazy'; imageWrap.appendChild(image);
+      var image = el('img', ''); image.src = source; image.alt = ''; image.loading = 'eager'; image.onerror=function(){image.replaceWith(el('span','trade-item-fallback','▧'));}; imageWrap.appendChild(image);
     } else imageWrap.appendChild(el('span', 'trade-item-fallback', '▧'));
     var details = el('span', 'trade-item-details');
     details.appendChild(el('strong', 'trade-item-name', item.name || 'Unknown item'));
@@ -365,6 +368,7 @@
     var username = recipient ? recipient.value.trim() : '';
     var itemIds = Object.keys(state.selectedCreate);
     if (!username) { setStatus('Enter the recipient’s exact TF2GRAND username.', 'error'); return; }
+    if (itemIds.length > 20) { setStatus('Select no more than 20 items.', 'error'); return; }
     if (!itemIds.length) { setStatus('Select at least one item to offer.', 'error'); return; }
     if (!window.confirm('Send a trade offer to ' + username + '? Your selected items will be locked until the offer is completed, cancelled, declined, or expires.')) return;
     setBusy(true); setStatus('Creating your trade offer…', 'info');

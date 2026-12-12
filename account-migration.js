@@ -110,7 +110,7 @@
     statusNode = $('grand-migration-status');
     importButton = $('grand-migration-import');
     previewNode = $('grand-migration-preview');
-    importButton.addEventListener('click', runImport);
+    importButton.addEventListener('click', () => runImport(false).catch(error => setStatus(error.message,'error')));
   }
 
   function render() {
@@ -149,7 +149,7 @@
     else setStatus(statusMessage, statusKind);
   }
 
-  async function runImport() {
+  async function runImport(automatic = false) {
     if (busy || !ACCOUNT || typeof ACCOUNT.getSession !== 'function' || typeof ACCOUNT.api !== 'function') return;
     const session = ACCOUNT.getSession();
     if (!session || !session.token || !session.record || !session.record.id) {
@@ -164,11 +164,12 @@
       snapshot = readSnapshot();
     } catch (error) {
       setStatus(error.message, 'error');
+      if (automatic) throw error;
       return;
     }
 
-    if (isSpinning || isFlipping || Upgrader.upgrading || Champion.battleRunning || Blackjack.running || CaseBattle.running || rewardReelBusy || FreeCoinsCase.opening || window.TF2GRAND_EXTRA_BUSY?.() || window.TF2GRAND_WHEEL_BUSY?.() || ['tf2grand_blackjack_escrow_v1','tf2grand_casebattle_escrow_v1','tf2grand_champion_escrow','tf2grand_jackpot_pending_v2','tf2grand_vault_transfer_v1'].some(k=>localStorage.getItem(k))) { setStatus('Finish all guest games and vault transfers first.', 'error'); return; }
-    const confirmed = window.confirm(
+    if ((typeof isSpinning !== 'undefined' && isSpinning) || (typeof isFlipping !== 'undefined' && isFlipping) || (typeof Upgrader !== 'undefined' && Upgrader.upgrading) || (typeof Champion !== 'undefined' && Champion.battleRunning) || (typeof Blackjack !== 'undefined' && Blackjack.running) || (typeof CaseBattle !== 'undefined' && CaseBattle.running) || (typeof rewardReelBusy !== 'undefined' && rewardReelBusy) || (typeof FreeCoinsCase !== 'undefined' && FreeCoinsCase.opening) || window.TF2GRAND_EXTRA_BUSY?.() || window.TF2GRAND_WHEEL_BUSY?.() || ['tf2grand_blackjack_escrow_v1','tf2grand_casebattle_escrow_v1','tf2grand_champion_escrow','tf2grand_jackpot_pending_v2','tf2grand_vault_transfer_v1'].some(k=>localStorage.getItem(k))) { throw new Error('Finish all guest games and vault transfers first.'); }
+    const confirmed = automatic || window.confirm(
       'Import this browser\'s saved TF2GRAND data into ' + session.record.username + '?\n\n' +
       'Wallet: ' + (snapshot.coinBalanceCents / 100).toFixed(2) + ' coins\n' +
       'Backpack: ' + snapshot.items.length + ' items\n' +
@@ -191,12 +192,12 @@
       const pending = {account:session.record.id,receipt};
       if(prior && prior.receipt!==receipt) throw new Error('Previous transfer unresolved and guest save changed. Contact administrator.');
       localStorage.setItem('tf2grand_transfer_pending',JSON.stringify(pending));
-      try { await ACCOUNT.api('/api/tf2grand/migrate-legacy',{method:'POST',token:session.token,body:{...snapshot,receipt}}); } catch (_) { /* verify server state even if response was lost */ }
+      let transferError; try { await ACCOUNT.api('/api/tf2grand/migrate-legacy',{method:'POST',token:session.token,body:{...snapshot,receipt}}); } catch (error) { transferError=error; }
       const refreshed = await ACCOUNT.api('/api/collections/players/records/'+encodeURIComponent(session.record.id),{token:session.token});
-      if (!refreshed.legacyMigrationComplete || refreshed.legacyImportReceipt !== receipt) throw new Error('Transfer not confirmed. Guest data retained.');
+      if (!refreshed.legacyMigrationComplete || refreshed.legacyImportReceipt !== receipt) throw new Error((transferError ? transferError.message + ' — ' : '') + 'Transfer not confirmed. Guest data retained.');
       if (JSON.stringify(readSnapshot()) !== serialized) throw new Error('Guest save changed during transfer. Guest data retained; contact administrator.');
       resetGuest();
-    } catch(error) { setStatus(error.message,'error'); }
+    } catch(error) { setStatus(error.message,'error'); if (automatic) throw error; }
     finally { overlay.remove(); busy=false; }
   }
   function resetGuest() {
@@ -217,6 +218,7 @@
     } catch (_) { /* preserve guest data */ }
   }
 
+  window.TF2GRAND_TRANSFER = {run: () => runImport(true), preview: readSnapshot};
   window.addEventListener('tf2grand:accountchange', () => {render(); recoverTransfer();});
   recoverTransfer();
   if (document.readyState === 'loading') {
