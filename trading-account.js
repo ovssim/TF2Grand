@@ -160,6 +160,9 @@
       var main = document.querySelector('main');
       if (main) main.appendChild(section);
     }
+    // dashboard.js creates its sidebar before this dynamically-added page exists.
+    // Trigger routing again so direct links to #trading-section work on first load.
+    window.dispatchEvent(new Event('hashchange'));
   }
   function renderCreateInventory() {
     var root = $('trade-create-inventory');
