@@ -392,7 +392,7 @@ const survivalSigned=()=>!!window.TF2GRAND_ACCOUNT?.getSession();
 const poolValue=items=>fromCents(items.reduce((n,i)=>n+cents(i.price),0));
 function scheduleChampionWindow(start){
  Survival.windowEnd=start+20000;
- Survival.arrival=Math.random()<.30?start+Math.floor(Math.random()*20000):Infinity;
+ Survival.arrival=Math.random()<.40?start+Math.floor(Math.random()*20000):Infinity;
 }
 function survivalDisplay(){
  const core=$("champion-battle").querySelector(".arena-player .arena-hp-core"); if(core){core.replaceChildren(document.createTextNode(Survival.emoji),createElement("small","",Survival.name));}
@@ -450,7 +450,7 @@ startChampionBattle=function(){
  // An interrupted guest run forfeits the stake rather than allowing reload refunds.
  localStorage.setItem(CHAMPION_ESCROW_KEY,JSON.stringify({status:'survival',items,coins:0}));
  inventory=inventory.filter(i=>!ids.has(i.uid)); Champion.selectedItems=[]; Champion.coinWager=0;
- Object.assign(Survival,{active:true,fighting:false,name:'YOU',emoji:'🏆',human:true,pool:items,deadline:Date.now()+120000}); Champion.battleRunning=true;
+ Object.assign(Survival,{active:true,fighting:false,name:'YOU',emoji:'🏆',human:true,pool:items,deadline:Date.now()+180000}); Champion.battleRunning=true;
  refreshEconomy(); awardSpendXP(poolValue(items),'champion');
  $('champion-menu').hidden=true; $('champion-battle').hidden=false; $('champion-result').hidden=true;
  clearChampionBattleLog(); scheduleChampionWindow(Date.now()); survivalWait(); Survival.tick=setInterval(survivalTick,250);
@@ -459,7 +459,7 @@ finishChampionBattle=function(){
  if(!Survival.active||!Survival.fighting)return;
  clearTimeout(Champion.battleTimer); Champion.battleTimer=null;
  Survival.pool=Survival.pool.concat(Champion.botItems);
- if(Champion.playerHP<=0){Survival.name=Champion.botName; Survival.human=!!Champion.rivalHuman; Survival.emoji=Champion.rivalEmoji||"🐟"; Survival.deadline=Date.now()+120000; scheduleChampionWindow(Date.now()); addChampionLog(`${Survival.name} takes the throne.`);}
+ if(Champion.playerHP<=0){Survival.name=Champion.botName; Survival.human=!!Champion.rivalHuman; Survival.emoji=Champion.rivalEmoji||"🐟"; Survival.deadline=Date.now()+180000; scheduleChampionWindow(Date.now()); addChampionLog(`${Survival.name} takes the throne.`);}
  else addChampionLog(`${Survival.name} defended the throne.`);
  survivalWait(); refreshChampionInventory(); survivalTick();
 };
@@ -468,7 +468,7 @@ function survivalFinish(){
  if(Survival.human){inventory.push(...Survival.pool); refreshEconomy(); recordWin('Champion',{prizeItems:Survival.pool,prizeCoins:0,totalValue:poolValue(Survival.pool)});}
  localStorage.removeItem(CHAMPION_ESCROW_KEY);
  $('champion-result-title').textContent=Survival.human?'VICTORY':'BOT VICTORY';
- $('champion-result-message').textContent=`${Survival.name} survived two minutes and claimed ⛃ ${money(poolValue(Survival.pool))} in items.`;
+ $('champion-result-message').textContent=`${Survival.name} survived three minutes and claimed ⛃ ${money(poolValue(Survival.pool))} in items.`;
  $('champion-result-winnings').replaceChildren(); $('champion-result').hidden=false;
 }
 window.addEventListener('tf2grand:accountchange',()=>{if(Survival.active&&survivalSigned()){clearInterval(Survival.tick);clearTimeout(Champion.battleTimer);Survival.active=false;localStorage.removeItem(CHAMPION_ESCROW_KEY);resetChampion();}});
