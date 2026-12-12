@@ -428,6 +428,7 @@ function blackjackCoinWager(){
 }
 function renderBlackjackSelection(){
   const list=$('bj-item-list');if(!list)return;
+  if(signedRewardAccount())return renderAccountBJ();
   if(!Blackjack.running)Blackjack.selectedUids=Blackjack.selectedUids.filter(uid=>blackjackEligible(inventory.find(item=>item.uid===uid)));
   const stake=blackjackSelection(),query=($('bj-search')?.value||'').trim().toLowerCase();
   const available=inventory.filter(blackjackEligible).filter(item=>item.name.toLowerCase().includes(query)).sort((a,b)=>b.price-a.price);
@@ -508,7 +509,7 @@ function blackjackResetAfter(){
   renderBlackjackSelection();
 }
 async function blackjackDeal(){
-  if(signedRewardAccount())return siteAlert('Account Blackjack is not available in this preview.');
+  if(signedRewardAccount())return accountBJ('start');
   if(Blackjack.running || (typeof CaseBattle!=='undefined'&&CaseBattle.running))return;
   const stake=blackjackSelection();const coinsBet=blackjackCoinWager();
   const itemValue=fromCents(stake.reduce((n,item)=>n+cents(item.price),0));
@@ -537,6 +538,7 @@ async function blackjackDeal(){
   }
 }
 async function blackjackHit(){
+  if(signedRewardAccount())return accountBJ("hit");
   if(Blackjack.extraGame)return blackjackExtraAction("hit");
   if(!Blackjack.running||Blackjack.settled||Blackjack.busy)return;
   Blackjack.busy=true;renderBlackjackSelection();blackjackSetStatus('DRAWING A CARD...');
@@ -549,6 +551,7 @@ async function blackjackHit(){
   else{Blackjack.busy=false;blackjackSetStatus('CARD DRAWN · HIT OR STAND');renderBlackjackSelection();}
 }
 async function blackjackStand(fromNatural=false,alreadyBusy=false){
+  if(signedRewardAccount())return accountBJ("stand");
   if(Blackjack.extraGame)return blackjackExtraAction("stand");
   if(!Blackjack.running||Blackjack.settled||(!alreadyBusy&&Blackjack.busy))return;
   Blackjack.busy=true;renderBlackjackSelection();
@@ -616,7 +619,7 @@ function setupBlackjack(){
   Blackjack.dealer=getRandomAquaticBot();$('bj-dealer-name').textContent=Blackjack.dealer.name.toUpperCase();
   $('bj-coin-bet').addEventListener('input',renderBlackjackSelection);
   $('bj-search').addEventListener('input',renderBlackjackSelection);
-  $('bj-max-coins').onclick=()=>{$('bj-coin-bet').value=money(coins);renderBlackjackSelection();};
+  $('bj-max-coins').onclick=()=>{$('bj-coin-bet').value=signedRewardAccount()?String((accountBJState?.balance||0)/100):money(coins);renderBlackjackSelection();};
   $('bj-clear').onclick=()=>{Blackjack.selectedUids=[];renderBlackjackSelection();};
   $('bj-deal').onclick=blackjackDeal;
   $('bj-hit').onclick=blackjackHit;
@@ -645,6 +648,7 @@ function blackjackExtraButtons(){
  $('bj-split').disabled=!o.split;$('bj-double').disabled=!o.double;
 }
 function blackjackExtraAction(action){
+ if(signedRewardAccount())return accountBJ(action);
  if(!Blackjack.running||Blackjack.busy||signedRewardAccount()||Blackjack.wagerItems.length)return;
  let next;try{next=TF2BlackjackRules.act(blackjackExtraState(),action,cents(coins));}catch(e){return siteAlert(e.message);}
  const g=next.game;Blackjack.extraGame=g;
@@ -654,3 +658,39 @@ function blackjackExtraAction(action){
  if(!g.finished){blackjackSetStatus(summary+' · PLAY HAND '+(g.turn+1));renderBlackjackSelection();return;}
  Blackjack.settled=true;coins=fromCents(cents(coins)+g.payout);localStorage.removeItem(BLACKJACK_ESCROW_KEY);awardSpendXP(Blackjack.wagerCoins,'blackjack');updateCoins();blackjackSetStatus(summary);Blackjack.extraGame=null;blackjackResetAfter();refreshEconomy();siteAlert(summary+'\nTotal returned: '+money(fromCents(g.payout)), 'BLACKJACK RESULT');
 }
+
+// Account projection: never mutate guest coins or inventory.
+let accountBJState=null,accountBJToken=null,accountBJBusy=false,accountBJPending=null;
+window.TF2GRAND_ACCOUNT_BLACKJACK=true;
+function renderAccountBJ(){
+ const g=accountBJState?.game,o=accountBJState?.options||{},active=!!g&&!g.finished,locked=accountBJBusy||!accountBJState;
+ $('bj-item-list').replaceChildren(createElement('div','empty-small','Account Blackjack: virtual coin wagers only. Item wagers remain guest-only.'));
+ for(const id of ['bj-item-count','bj-selected-label'])$(id).textContent='0 ITEMS';
+ $('bj-item-bet-value').textContent='⛃ 0.00';$('bj-total-bet-value').textContent='⛃ '+money(blackjackCoinWager());
+ $('bj-clear').disabled=true;$('bj-search').disabled=true;$('bj-coin-bet').disabled=locked||active;$('bj-max-coins').disabled=locked||active;
+ $('bj-deal').disabled=locked||active||cents(blackjackCoinWager())<1||cents(blackjackCoinWager())>accountBJState?.balance;
+ for(const [id,a] of [['bj-hit','hit'],['bj-stand','stand'],['bj-double','double'],['bj-split','split']])if($(id))$(id).disabled=locked||!o[a];
+ $('bj-current-wager').textContent=g?'⛃ '+money(g.hands.reduce((n,h)=>n+h.stake,0)/100)+' total wager':'Choose a virtual coin wager.';
+}
+function showAccountBJ(){
+ const g=accountBJState?.game;if(!g){const old=[Blackjack.playerHand,Blackjack.dealerHand,Blackjack.hideDealer];Blackjack.playerHand=[];Blackjack.dealerHand=[];Blackjack.hideDealer=true;blackjackRenderHands();[Blackjack.playerHand,Blackjack.dealerHand,Blackjack.hideDealer]=old;blackjackSetStatus('ACCOUNT BLACKJACK · PLACE YOUR WAGER');return;}
+ // Render using the existing card renderer, restoring guest state immediately.
+ const old=[Blackjack.playerHand,Blackjack.dealerHand,Blackjack.hideDealer];
+ Blackjack.playerHand=g.hands[Math.min(g.turn,g.hands.length-1)].cards;Blackjack.dealerHand=g.finished?g.dealer:[...g.dealer,{rank:'?',suit:'♠'}];Blackjack.hideDealer=!g.finished;blackjackRenderHands();[Blackjack.playerHand,Blackjack.dealerHand,Blackjack.hideDealer]=old;
+ const summary=g.hands.map((h,i)=>'HAND '+(i+1)+': '+h.cards.map(c=>c.rank+c.suit).join(' ')+' ('+TF2BlackjackRules.value(h.cards)+')'+(h.result?' '+h.result.toUpperCase():'')).join(' | ');
+ blackjackSetStatus(summary+(g.finished?' · RETURNED ⛃ '+money(g.payout/100):' · PLAY HAND '+(g.turn+1)));
+}
+async function accountBJ(action){
+ const s=signedRewardAccount();if(!s||accountBJBusy)return;const token=s.token;accountBJBusy=true;renderAccountBJ();
+ try{
+ let body={action};const g=accountBJState?.game;
+ if(action==='start'){body=accountBJPending||{action,stake:cents(blackjackCoinWager()),requestId:crypto.randomUUID()};accountBJPending=body;}
+ else if(action!=='status'){if(!g||g.finished)return;body.id=g.id;body.version=g.version;}
+ const r=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/blackjack',{method:'POST',token,body});if(signedRewardAccount()?.token!==token)return;
+ accountBJState=r;accountBJPending=null;showAccountBJ();await window.TF2GRAND_ECONOMY?.refresh();
+ }catch(e){if(signedRewardAccount()?.token===token){blackjackSetStatus('ACCOUNT BLACKJACK · '+e.message+' · reopen tab to recover');if(/Invalid or unaffordable|Resume your active/.test(e.message))accountBJPending=null;}}
+ finally{if(signedRewardAccount()?.token===token){accountBJBusy=false;renderAccountBJ();}}
+}
+function syncAccountBJ(){const token=signedRewardAccount()?.token||null;if(token===accountBJToken)return;accountBJToken=token;accountBJState=null;accountBJBusy=false;accountBJPending=null;if(!$('bj-deal'))return;if(token){renderAccountBJ();accountBJ('status');}else{$('bj-search').disabled=false;blackjackRenderHands();renderBlackjackSelection();}}
+window.addEventListener('tf2grand:accountchange',syncAccountBJ);
+document.addEventListener('DOMContentLoaded',()=>{syncAccountBJ();$('tab-blackjack')?.addEventListener('click',()=>{if(signedRewardAccount())accountBJ('status');});});
