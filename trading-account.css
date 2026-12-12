@@ -72,3 +72,19 @@
   .trade-detail-actions { justify-content:stretch; }
   .trade-detail-actions button { flex:1 1 100%; }
 }
+
+
+/* Inventory refresh controls added by Trading connection fix v2. */
+.trade-picker-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.trade-picker-actions .theme-btn {
+  white-space: nowrap;
+}
+.grand-trading-tile .tile-art {
+  color: var(--tile, #D9AD58);
+}

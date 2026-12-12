@@ -95,7 +95,7 @@
   }
   function setBusy(value) {
     state.busy = !!value;
-    ['trade-send-btn', 'trade-refresh-btn', 'trade-accept-btn', 'trade-decline-btn', 'trade-cancel-detail-btn'].forEach(function (id) {
+    ['trade-send-btn', 'trade-refresh-btn', 'trade-inventory-refresh-btn', 'trade-accept-btn', 'trade-decline-btn', 'trade-cancel-detail-btn'].forEach(function (id) {
       var node = $(id); if (node) node.disabled = state.busy;
     });
   }
@@ -140,8 +140,8 @@
       '<div class="trade-columns">',
       ' <div class="trade-panel-card"><div class="trade-panel-title"><div><div class="label-caps">NEW OFFER</div><h3>CREATE A TRADE</h3></div></div>',
       '  <label class="trade-label" for="trade-recipient">RECIPIENT USERNAME</label><input class="site-input" id="trade-recipient" maxlength="32" autocomplete="off" placeholder="Enter their exact username">',
-      '  <div class="trade-picker-heading"><div><strong>YOUR AVAILABLE ITEMS</strong><small>Select the items you want to offer.</small></div><span id="trade-create-count">0 SELECTED</span></div>',
-      '  <div class="trade-item-grid" id="trade-create-inventory"><div class="trade-empty">Sign in and refresh your inventory to begin.</div></div>',
+      '  <div class="trade-picker-heading"><div><strong>YOUR AVAILABLE ITEMS</strong><small>Select the items you want to offer.</small></div><div class="trade-picker-actions"><span id="trade-create-count">0 SELECTED</span><button class="theme-btn" id="trade-inventory-refresh-btn" type="button">↻ REFRESH INVENTORY</button></div></div>',
+      '  <div class="trade-item-grid" id="trade-create-inventory"><div class="trade-empty">Sign in to load your PocketBase backpack.</div></div>',
       '  <div class="trade-create-footer"><div><span>YOUR OFFER</span><strong id="trade-create-total">⛃ 0.00</strong></div><button class="cta-btn" id="trade-send-btn" type="button">SEND TRADE OFFER</button></div>',
       ' </div>',
       ' <div class="trade-panel-card"><div class="trade-panel-title"><div><div class="label-caps">INBOX / OUTBOX</div><h3>TRADE OFFERS</h3></div><button class="theme-btn" id="trade-refresh-btn" type="button">↻ REFRESH</button></div>',
@@ -152,27 +152,28 @@
       '<p class="trade-status" id="trade-status" role="status" aria-live="polite">Sign in to use player-to-player trading.</p>'
     ].join('');
 
-    // dashboard.js moves the backpack/Pure/rewards sections into #grand-profile.
-    // Trading must be a sibling of that profile, not a child of its tab content,
-    // otherwise the dashboard router treats #trading-section as an invalid page.
-    var profile = $('grand-profile');
     var inventory = $('inventory-section');
-    if (profile && profile.parentNode) {
-      profile.insertAdjacentElement('afterend', section);
-    } else if (inventory && inventory.parentNode) {
-      inventory.parentNode.insertBefore(section, inventory.nextSibling);
-    } else {
+    var pure = $('pure-currency-section');
+    if (pure && pure.parentNode) pure.parentNode.insertBefore(section, pure);
+    else if (inventory && inventory.parentNode) inventory.parentNode.insertBefore(section, inventory.nextSibling);
+    else {
       var main = document.querySelector('main');
       if (main) main.appendChild(section);
     }
-    // Re-run dashboard routing after the dynamic Trading page is inserted.
-    window.dispatchEvent(new Event('hashchange'));
   }
   function renderCreateInventory() {
     var root = $('trade-create-inventory');
     if (!root) return;
     root.replaceChildren();
     var items = availableItems();
+    if (!state.wallet) {
+      root.appendChild(el('div', 'trade-empty', 'Sign in to a PocketBase account to load its backpack.'));
+      updateCreateSummary(); return;
+    }
+    if (!Array.isArray(state.wallet.inventory) || state.wallet.inventory.length === 0) {
+      root.appendChild(el('div', 'trade-empty', 'This PocketBase account has no imported backpack items yet. Your older browser save is separate until it is imported.'));
+      updateCreateSummary(); return;
+    }
     if (!items.length) {
       root.appendChild(el('div', 'trade-empty', 'No available tradeable items. Reserved, favorited, Pure, and zero-value items cannot be offered.'));
       updateCreateSummary(); return;
@@ -181,13 +182,7 @@
       var selected = !!state.selectedCreate[item.id];
       root.appendChild(itemCard(item, selected, function (chosen) {
         if (state.selectedCreate[chosen.id]) delete state.selectedCreate[chosen.id];
-        else {
-          if (Object.keys(state.selectedCreate).length >= 20) {
-            setStatus('A trade can contain up to 20 items per player.', 'warning');
-            return;
-          }
-          state.selectedCreate[chosen.id] = true;
-        }
+        else state.selectedCreate[chosen.id] = true;
         renderCreateInventory();
       }, false));
     });
@@ -316,24 +311,52 @@
     actions.appendChild(close); root.appendChild(actions);
   }
   async function refreshAll() {
-    if (!session() || !session().token) {
+    var current = session();
+    if (!current || !current.token) {
+      state.wallet = null;
+      state.trades = [];
+      state.activeTrade = null;
+      state.selectedCreate = {};
+      state.selectedAccept = {};
+      renderCreateInventory(); renderTradeList(); renderDetail();
       setStatus('Sign in to your TF2GRAND account to use player trading.', 'warning');
       return;
     }
     if (state.busy) return;
-    setStatus('Refreshing your inventory and trade offers…', 'info');
+    setStatus('Loading your PocketBase backpack…', 'info');
     try {
-      var results = await Promise.all([api('/api/tf2grand/wallet'), api('/api/tf2grand/trades')]);
-      state.wallet = results[0];
-      state.trades = Array.isArray(results[1].trades) ? results[1].trades : [];
-      var valid = {};
-      availableItems().forEach(function (item) { valid[item.id] = true; });
-      Object.keys(state.selectedCreate).forEach(function (id) { if (!valid[id]) delete state.selectedCreate[id]; });
-      Object.keys(state.selectedAccept).forEach(function (id) { if (!valid[id]) delete state.selectedAccept[id]; });
-      renderCreateInventory(); renderTradeList(); renderDetail();
-      setStatus('Trading is ready. Items in pending offers are locked server-side.', 'success');
+      state.wallet = await api('/api/tf2grand/wallet');
     } catch (error) {
-      setStatus(error.message || 'Unable to load trading data.', 'error');
+      state.wallet = null;
+      renderCreateInventory();
+      setStatus('PocketBase wallet request failed: ' + (error.message || 'Unknown error') +
+        (error.status ? ' (HTTP ' + error.status + ')' : ''), 'error');
+      return;
+    }
+
+    setStatus('Loading your trade offers…', 'info');
+    try {
+      var offerResult = await api('/api/tf2grand/trades');
+      state.trades = Array.isArray(offerResult.trades) ? offerResult.trades : [];
+    } catch (error) {
+      state.trades = [];
+      renderCreateInventory(); renderTradeList(); renderDetail();
+      setStatus('PocketBase trading request failed: ' + (error.message || 'Unknown error') +
+        (error.status ? ' (HTTP ' + error.status + ')' : ''), 'error');
+      return;
+    }
+
+    var valid = {};
+    availableItems().forEach(function (item) { valid[item.id] = true; });
+    Object.keys(state.selectedCreate).forEach(function (id) { if (!valid[id]) delete state.selectedCreate[id]; });
+    Object.keys(state.selectedAccept).forEach(function (id) { if (!valid[id]) delete state.selectedAccept[id]; });
+    renderCreateInventory(); renderTradeList(); renderDetail();
+
+    var inventoryCount = Array.isArray(state.wallet.inventory) ? state.wallet.inventory.length : 0;
+    if (inventoryCount === 0) {
+      setStatus('Connected to PocketBase, but this account has no imported items yet. Import the browser save before trying to trade.', 'warning');
+    } else {
+      setStatus('Trading connected. Loaded ' + inventoryCount + ' PocketBase items and ' + state.trades.length + ' trade offers.', 'success');
     }
   }
   async function createTrade() {
@@ -413,6 +436,17 @@
   function bind() {
     var send = $('trade-send-btn'); if (send) send.addEventListener('click', createTrade);
     var refresh = $('trade-refresh-btn'); if (refresh) refresh.addEventListener('click', refreshAll);
+    var refreshInventory = $('trade-inventory-refresh-btn');
+    if (refreshInventory) refreshInventory.addEventListener('click', refreshAll);
+
+    window.addEventListener('tf2grand:accountchange', function () {
+      state.wallet = null;
+      state.trades = [];
+      state.activeTrade = null;
+      state.selectedCreate = {};
+      state.selectedAccept = {};
+      refreshAll();
+    });
   }
   function init() {
     if (state.initialized) return;
@@ -420,21 +454,6 @@
     injectInterface();
     bind();
     refreshAll();
-    window.addEventListener('tf2grand:accountchange', function () {
-      state.selectedCreate = {};
-      state.selectedAccept = {};
-      state.activeTrade = null;
-      if (session() && session().token) {
-        refreshAll();
-      } else {
-        state.wallet = null;
-        state.trades = [];
-        renderCreateInventory();
-        renderTradeList();
-        renderDetail();
-        setStatus('Sign in to your TF2GRAND account to use player trading.', 'warning');
-      }
-    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
