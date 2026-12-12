@@ -24,6 +24,7 @@
   if(!gameGrid||!tabs)return;
   gameGrid.append(section);
   const tab=document.createElement('button');tab.type='button';tab.id='tab-itemwheel';tab.className='mode-tab';tab.dataset.gameTab='itemwheel';tab.setAttribute('role','tab');tab.setAttribute('aria-controls',section.id);tab.setAttribute('aria-selected','false');tab.tabIndex=-1;tab.textContent='◈ Item Wheel';tabs.append(tab);
+  window.TF2GRAND_WHEEL_BUSY=()=>spinning;
   let risk='high',selected=new Set(),page=0,spinning=false,preview=[],previewKey='',pool=[],catalogKey='';
   const pageSize=24;
   const inventoryReady=()=>typeof inventory!=='undefined'&&Array.isArray(inventory);

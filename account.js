@@ -40,6 +40,8 @@
       coinBalance: Number(record.coinBalance || 0),
       banned: record.banned === true,
       legacyMigrationComplete: record.legacyMigrationComplete === true,
+      rewardProgress: record.rewardProgress || null,
+      legacyImportReceipt: record.legacyImportReceipt || "",
       pureMaxhead: Number(record.pureMaxhead || 0),
       pureEarbuds: Number(record.pureEarbuds || 0),
       pureKey: Number(record.pureKey || 0),
