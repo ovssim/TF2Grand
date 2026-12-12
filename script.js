@@ -214,12 +214,16 @@ function saveInventory() {
   localStorage.setItem('inventory', JSON.stringify(inventory));
   localStorage.setItem('recentDrops', JSON.stringify(recentDrops));
 }
+function caseQuick(){return !!$('case-quick-open')?.checked;}
+function caseCost(c){const n=cents(c.price);return fromCents(n+(caseQuick()?Math.ceil(n/100):0));}
+function casePriceLabel(){if(currentCase)$('case-open-price').textContent=`⛃ ${money(caseCost(currentCase))}`;const q=$('case-quick-open');if(q)q.disabled=isSpinning;}
 function updateCoins() {
+  casePriceLabel();
   coins = Math.max(0, fromCents(cents(coins)));
   if ($('coins')) $('coins').textContent = `⛃ ${money(coins)}`;
   localStorage.setItem('coins', money(coins));
   const open = $('open-btn');
-  if (open) open.disabled = isSpinning || (typeof CaseBattle!=='undefined'&&CaseBattle.running) || !currentCase || coins < Number(currentCase.price);
+  if (open) open.disabled = isSpinning || (typeof CaseBattle!=='undefined'&&CaseBattle.running) || !currentCase || coins < caseCost(currentCase);
 }
 function updateBackpackValue() {
   const value = inventory.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
@@ -612,17 +616,17 @@ async function openCases(count = 1) {
   isSpinning = true; updateCoins();
   try {
     for (let run=0;run<quantity;run++) {
-      if (cents(coins) < cents(currentCase.price)) { await siteAlert('Not enough virtual coins.'); break; }
+      if (cents(coins) < cents(caseCost(currentCase))) { await siteAlert('Not enough virtual coins.'); break; }
       const winner = getRandomItem(currentCase.items);
       if (!winner) { await siteAlert('This case has no valid rewards.'); break; }
-      coins = fromCents(cents(coins)-cents(currentCase.price)); updateCoins();
+      coins = fromCents(cents(coins)-cents(caseCost(currentCase))); updateCoins();
       awardSpendXP(currentCase.price,'cases');
-      await spinToItem(winner);
+      await spinToItem(winner,caseQuick());
       showWinner(winner);
     }
   } finally { isSpinning = false; updateCoins(); }
 }
-function spinToItem(winningItem) {
+function spinToItem(winningItem,quick=false,account=false) {
   return new Promise(resolve => {
     const strip = $('spinner-strip'); const windowEl = $('spinner-container');
     if (!strip || !windowEl) { resolve(); return; }
@@ -638,7 +642,7 @@ function spinToItem(winningItem) {
     strip.style.transition = 'none'; strip.style.transform = 'translateX(0px)';
     void strip.offsetWidth;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const duration = reduced ? 90 : 2850 + Math.round(Math.random() * 1850);
+    const duration = quick ? 800 : account ? 4700 : reduced ? 90 : 2850 + Math.round(Math.random() * 1850);
     const easing = [
       'cubic-bezier(.12,.64,.15,1)',
       'cubic-bezier(.16,.72,.12,1)',
@@ -1206,6 +1210,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('inventory-search').addEventListener('input',renderInventory);
   $('inventory-rarity').addEventListener('change',renderInventory);
   $('open-btn').onclick = () => openCases(1);
+  $('case-quick-open').onchange=()=>updateCoins();
   $('show-case-items-btn').onclick = toggleCaseItems;
   $('case-select-display').onclick = toggleCaseOptions;
   $('case-search').addEventListener('input', () => { renderCaseOptions(); $('case-select-options').classList.add('open'); $('case-select-display').setAttribute('aria-expanded','true'); });

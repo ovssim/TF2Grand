@@ -8,7 +8,7 @@
 <meta content="TF2GRAND — a Wormyard.Store brother site." name="description"/>
 <title>TF2GRAND | Upgrade Your Inventory</title>
 <link href="style.css?v=crash3-dashboard-wallet-mines" rel="stylesheet"/>
-<script defer="" src="script.js?v=phase5a21"></script>
+<script defer="" src="script.js?v=phase5a22"></script>
 <script defer src="promo-codes.js?v=1"></script>
 <script defer src="promo-system.js?v=2"></script>
 <script defer="" src="champion.js?v=3b180"></script>
@@ -32,7 +32,7 @@
 <script defer src="trading-account.js?v=trade-3.2"></script>
 <script defer src="dashboard.js?v=unified-preview-1"></script>
 <script defer src="coinflip-account.js?v=9"></script>
-<script defer src="economy-core.js?v=phase5a21"></script>
+<script defer src="economy-core.js?v=phase5a22"></script>
 <script defer src="account-progression.js?v=phase4.2"></script>
 <link rel="stylesheet" href="coinflip-account.css?v=3">
 <link rel="stylesheet" href="trading-account.css?v=2">
@@ -43,7 +43,7 @@
 <script defer src="champion-account.js?v=3"></script>
 <style>.skip-link:not(:focus-visible){position:fixed!important;clip-path:inset(50%)!important;width:1px!important;height:1px!important;overflow:hidden!important;white-space:nowrap!important;padding:0!important}.skip-link:focus-visible{position:fixed!important;top:12px!important;left:10px!important;z-index:99999!important}</style>
 <script defer src="upgrader-account.js?v=1"></script>
-<script defer src="cases-account.js?v=2"></script>
+<script defer src="cases-account.js?v=3"></script>
 </head>
 <body>
 <a class="skip-link" href="#case-section">Skip to cases</a>
@@ -129,7 +129,7 @@
 <div class="case-picker-area"><div class="picker-label">SELECTED CASE</div><div class="custom-dropdown"><button aria-controls="case-select-options" aria-expanded="false" id="case-select-display" type="button"><span class="picker-placeholder">Loading case library...</span></button><div aria-label="Available cases" id="case-select-options" role="listbox"></div></div></div>
 <div class="case-stage">
 <div class="case-art"><div aria-hidden="true" class="case-art-grid"></div><div aria-hidden="true" class="case-art-orbit"></div><img alt="Selected case" id="case-image" loading="eager" src=""/><span class="art-caption">BEST OF LUCK</span></div>
-<div class="case-details"><div class="label-caps accent">SITE CASE #<span id="case-current-index">001</span></div><h3 id="case-name">Loading cases...</h3><p id="case-description">Select a case to inspect its potential rewards and open it.</p><div class="case-stat-pair"><div><span class="tiny-label">POTENTIAL DROPS</span><strong id="case-item-count">—</strong></div><div><span class="tiny-label">TOP ITEM VALUE</span><strong id="case-top-value">—</strong></div></div><button class="cta-btn" disabled="" id="open-btn" type="button"><span>OPEN CASE</span><b id="case-open-price">⛃ —</b></button><button aria-expanded="false" class="text-btn" id="show-case-items-btn" type="button">VIEW ALL POTENTIAL DROPS <span aria-hidden="true">⌄</span></button></div>
+<div class="case-details"><div class="label-caps accent">SITE CASE #<span id="case-current-index">001</span></div><h3 id="case-name">Loading cases...</h3><p id="case-description">Select a case to inspect its potential rewards and open it.</p><div class="case-stat-pair"><div><span class="tiny-label">POTENTIAL DROPS</span><strong id="case-item-count">—</strong></div><div><span class="tiny-label">TOP ITEM VALUE</span><strong id="case-top-value">—</strong></div></div><button class="cta-btn" disabled="" id="open-btn" type="button"><span>OPEN CASE</span><b id="case-open-price">⛃ —</b></button><label class="panel-footnote" style="display:block;margin:8px 0"><input type="checkbox" id="case-quick-open"> Quick Open (+1% fee)</label><button aria-expanded="false" class="text-btn" id="show-case-items-btn" type="button">VIEW ALL POTENTIAL DROPS <span aria-hidden="true">⌄</span></button></div>
 </div>
 <div class="case-drop-grid" hidden="" id="case-items-list"></div>
 <div class="spinner-area"><div class="spinner-label-row"><span class="label-caps">UNBOXING REEL</span><span class="spinner-instruction">STOP ON THE CENTER LINE</span></div><div id="spinner-wrapper"><div id="spinner-container"><div id="spinner-strip"></div></div></div><div aria-live="polite" id="winner-name" role="status"><span class="winner-idle">YOUR NEXT DROP AWAITS</span></div></div>
