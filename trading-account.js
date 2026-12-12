@@ -152,16 +152,20 @@
       '<p class="trade-status" id="trade-status" role="status" aria-live="polite">Sign in to use player-to-player trading.</p>'
     ].join('');
 
+    // dashboard.js moves the backpack/Pure/rewards sections into #grand-profile.
+    // Trading must be a sibling of that profile, not a child of its tab content,
+    // otherwise the dashboard router treats #trading-section as an invalid page.
+    var profile = $('grand-profile');
     var inventory = $('inventory-section');
-    var pure = $('pure-currency-section');
-    if (pure && pure.parentNode) pure.parentNode.insertBefore(section, pure);
-    else if (inventory && inventory.parentNode) inventory.parentNode.insertBefore(section, inventory.nextSibling);
-    else {
+    if (profile && profile.parentNode) {
+      profile.insertAdjacentElement('afterend', section);
+    } else if (inventory && inventory.parentNode) {
+      inventory.parentNode.insertBefore(section, inventory.nextSibling);
+    } else {
       var main = document.querySelector('main');
       if (main) main.appendChild(section);
     }
-    // dashboard.js creates its sidebar before this dynamically-added page exists.
-    // Trigger routing again so direct links to #trading-section work on first load.
+    // Re-run dashboard routing after the dynamic Trading page is inserted.
     window.dispatchEvent(new Event('hashchange'));
   }
   function renderCreateInventory() {
@@ -177,7 +181,13 @@
       var selected = !!state.selectedCreate[item.id];
       root.appendChild(itemCard(item, selected, function (chosen) {
         if (state.selectedCreate[chosen.id]) delete state.selectedCreate[chosen.id];
-        else state.selectedCreate[chosen.id] = true;
+        else {
+          if (Object.keys(state.selectedCreate).length >= 20) {
+            setStatus('A trade can contain up to 20 items per player.', 'warning');
+            return;
+          }
+          state.selectedCreate[chosen.id] = true;
+        }
         renderCreateInventory();
       }, false));
     });
@@ -410,6 +420,21 @@
     injectInterface();
     bind();
     refreshAll();
+    window.addEventListener('tf2grand:accountchange', function () {
+      state.selectedCreate = {};
+      state.selectedAccept = {};
+      state.activeTrade = null;
+      if (session() && session().token) {
+        refreshAll();
+      } else {
+        state.wallet = null;
+        state.trades = [];
+        renderCreateInventory();
+        renderTradeList();
+        renderDetail();
+        setStatus('Sign in to your TF2GRAND account to use player trading.', 'warning');
+      }
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
