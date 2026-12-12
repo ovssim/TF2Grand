@@ -63,7 +63,7 @@
   async function api(path, method, body) {
     var current = session();
     if (!current || !current.token) throw new Error('Sign in to your TF2GRAND account to use player trading.');
-    var headers = { Accept: 'application/json', Authorization: 'Bearer ' + current.token };
+    var headers = { Accept: 'application/json', Authorization: current.token };
     var options = { method: method || 'GET', headers: headers, cache: 'no-store' };
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
