@@ -53,6 +53,7 @@
     busy: false,
     selectedIds: new Set(),
     challenges: [],
+    lastPlayerMatch: null,
     trackedIds: readTrackedIds(),
     pollTimer: null,
     previewSerial: 0,
@@ -202,6 +203,53 @@
       : 0;
   }
 
+  function playerJoinRangeCents(creatorWagerCents) {
+    const wager = Math.max(0, Math.round(Number(creatorWagerCents) || 0));
+    return {
+      min: Math.ceil(wager * 95 / 100),
+      max: Math.floor(wager * 105 / 100)
+    };
+  }
+
+  function renderChallengeItemCard(item) {
+    const card = createEl('div', 'cf-challenge-item-card');
+    if (item && item.image) {
+      card.appendChild(imageFor(item, 'cf-challenge-item-image'));
+    } else {
+      card.appendChild(createEl('div', 'cf-challenge-item-placeholder', '▧'));
+    }
+    const details = createEl('div', 'cf-challenge-item-details');
+    details.append(
+      createEl('strong', 'cf-challenge-item-name', item && item.name || 'Unknown item'),
+      createEl('span', 'cf-challenge-item-price', '⛃ ' + money(item && item.price || 0))
+    );
+    card.appendChild(details);
+    return card;
+  }
+
+  function restoreKunaiCoin() {
+    const coin = $('coin');
+    if (!coin) return;
+    // Restore the original TF2 Kunai artwork on both faces. Do not put text
+    // labels over the SVG: the result is announced in the status line instead.
+    const kunaiSvg = '<svg viewBox="0 0 100 112" class="kunai-emblem" aria-hidden="true"><path d="M50 7 L69 56 L50 65 L31 56 Z" fill="currentColor" stroke="rgba(255,255,255,.65)" stroke-width="2"/><path d="M50 7 L50 65 L31 56 Z" fill="rgba(255,255,255,.32)"/><rect x="46" y="62" width="8" height="29" rx="2" fill="currentColor"/><path d="M47 67 L53 72 M47 76 L53 81 M47 85 L53 90" stroke="#241622" stroke-width="3"/><circle cx="50" cy="99" r="9" fill="none" stroke="currentColor" stroke-width="5"/></svg>';
+    [['.head', 'Heads'], ['.tail', 'Tails']].forEach(([selector, accessibleName]) => {
+      const face = coin.querySelector(selector);
+      if (!face) return;
+      let icon = face.querySelector('.kunai-icon');
+      if (!icon) {
+        face.replaceChildren();
+        icon = createEl('span', 'kunai-icon');
+        icon.innerHTML = kunaiSvg;
+        face.appendChild(icon);
+      } else if (!icon.querySelector('svg')) {
+        icon.innerHTML = kunaiSvg;
+      }
+      face.querySelectorAll('.kunai-face-label').forEach((label) => label.remove());
+      face.setAttribute('aria-label', accessibleName);
+    });
+  }
+
   function modeMarkup() {
     const wrapper = createEl('div', 'cf-account-controls');
     wrapper.id = 'cf-account-controls';
@@ -226,8 +274,9 @@
     const board = createEl('section', 'cf-challenge-board');
     board.id = 'cf-challenge-board';
     board.innerHTML = `
-      <div class="cf-challenge-head"><div><span class="cf-account-eyebrow">LIVE MATCHMAKING</span><h4>OPEN PLAYER CHALLENGES</h4><p>Player matches require equal item values. Challenges expire after two minutes.</p></div><button type="button" class="theme-btn" id="cf-refresh-challenges">REFRESH</button></div>
-      <div class="cf-challenge-list" id="cf-challenge-list"><div class="duel-empty">Loading open challenges…</div></div>`;
+      <div class="cf-challenge-head"><div><span class="cf-account-eyebrow">LIVE MATCHMAKING</span><h4>OPEN PLAYER CHALLENGES</h4><p>The joining player may wager 95–105% of the creator’s item value. Challenges expire after two minutes.</p></div><button type="button" class="theme-btn" id="cf-refresh-challenges">REFRESH</button></div>
+      <div class="cf-challenge-list" id="cf-challenge-list"><div class="duel-empty">Loading open challenges…</div></div>
+      <section class="cf-player-match-details" id="cf-last-player-match" aria-live="polite" hidden></section>`;
     return board;
   }
 
@@ -281,20 +330,17 @@
     const rules = $('cf-account-rules');
     if (rules) rules.textContent = state.mode === 'bot'
       ? 'The server builds the bot’s exact item-and-coin reward pool before the flip, targeting 75–125% of your item wager.'
-      : 'Create a public challenge. The accepting player must wager items with exactly the same total value. No fee is currently charged.';
+      : 'Create a public challenge. The joining player may wager items worth 95–105% of your total. No fee is charged.';
     updateRivalAppearance(state.botName);
     const board = $('cf-challenge-board');
     if (board) board.hidden = state.mode !== 'player';
     const headerText = document.querySelector('#coinflip-section .game-mode-header p');
     if (headerText) headerText.textContent = state.mode === 'bot'
       ? 'Wager account-owned backpack items against a server-controlled bot. The exact server-generated item pool and coin remainder appear before you flip and are locked to that match.'
-      : 'Create or accept a public player challenge. Both players wager items with exactly equal server-calculated value; the winner receives both wagers.';
+      : 'Create or accept a public player challenge. The joining player may wager 95–105% of the creator’s server-calculated item value; the winner receives both wagers.';
     const rewardCaption = document.querySelector('#coinflip-section .bot-combatant .coinflip-stakes-caption');
     if (rewardCaption) rewardCaption.firstChild.textContent = state.mode === 'bot' ? 'BOT REWARD ' : 'OPPONENT WAGER ' ;
-    const headLabel = document.querySelector('#coinflip-section #coin .head span');
-    const tailLabel = document.querySelector('#coinflip-section #coin .tail span');
-    if (headLabel) headLabel.textContent = 'HEADS';
-    if (tailLabel) tailLabel.textContent = 'TAILS';
+    restoreKunaiCoin();
     const fairness = document.querySelector('#coinflip-section .tiny-fairness');
     if (fairness) fairness.textContent = 'Server-generated 50/50 result';
     const button = $('coinflip-btn');
@@ -326,8 +372,8 @@
     if (!panel) return;
     if (state.mode !== 'bot') {
       panel.replaceChildren(createEl('div', 'duel-empty', 'A player’s wager will appear here after a challenge is accepted.'));
-      if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = 'EQUAL VALUE';
-      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = 'MATCHED ITEMS';
+      if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = '95–105%';
+      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = 'PLAYER JOIN RANGE';
       return;
     }
 
@@ -416,13 +462,10 @@
     const headerText = document.querySelector('#coinflip-section .game-mode-header p');
     if (headerText) headerText.textContent = state.mode === 'bot'
       ? 'Wager account-owned backpack items against a server-controlled bot. The exact server-generated item pool and coin remainder appear before you flip and are locked to that match.'
-      : 'Create or accept a public player challenge. Both players wager items with exactly equal server-calculated value; the winner receives both wagers.';
+      : 'Create or accept a public player challenge. The joining player may wager 95–105% of the creator’s server-calculated item value; the winner receives both wagers.';
     const rewardCaption = document.querySelector('#coinflip-section .bot-combatant .coinflip-stakes-caption');
     if (rewardCaption) rewardCaption.firstChild.textContent = state.mode === 'bot' ? 'BOT REWARD ' : 'OPPONENT WAGER ' ;
-    const headLabel = document.querySelector('#coinflip-section #coin .head span');
-    const tailLabel = document.querySelector('#coinflip-section #coin .tail span');
-    if (headLabel) headLabel.textContent = 'HEADS';
-    if (tailLabel) tailLabel.textContent = 'TAILS';
+    restoreKunaiCoin();
     const fairness = document.querySelector('#coinflip-section .tiny-fairness');
     if (fairness) fairness.textContent = 'Server-generated 50/50 result';
     const button = $('coinflip-btn');
@@ -589,6 +632,66 @@
     updateRivalAppearance(state.botName);
   }
 
+  function renderPlayerMatchDetails(match) {
+    const panel = $('cf-last-player-match');
+    if (!panel || !match || !match.creator) return;
+    state.lastPlayerMatch = match;
+    panel.hidden = false;
+    panel.replaceChildren();
+
+    const header = createEl('div', 'cf-player-match-head');
+    const heading = createEl('div', 'cf-player-match-heading');
+    heading.append(
+      createEl('span', 'cf-account-eyebrow', 'PLAYER MATCH / SETTLEMENT'),
+      createEl('strong', 'cf-player-match-title', 'MATCH DETAILS')
+    );
+    const outcome = createEl('div', 'cf-player-match-outcome');
+    const result = String(match.result || '').toUpperCase();
+    outcome.append(
+      createEl('span', 'cf-player-match-result', result ? result + ' FLIPPED' : String(match.status || 'MATCH').toUpperCase()),
+      createEl('strong', 'cf-player-match-winner', match.winnerUsername ? 'WINNER · ' + match.winnerUsername : 'MATCH IN PROGRESS')
+    );
+    header.append(heading, outcome);
+    panel.appendChild(header);
+
+    const participants = createEl('div', 'cf-player-match-participants');
+    const addParticipant = (player, label) => {
+      if (!player) return;
+      const side = createEl('article', 'cf-player-match-side');
+      const top = createEl('div', 'cf-player-match-side-head');
+      const identity = createEl('div', 'cf-player-match-player');
+      identity.append(
+        createEl('span', 'cf-player-match-role', label),
+        createEl('strong', 'cf-player-match-username', player.username || 'TF2GRAND PLAYER')
+      );
+      const value = createEl('div', 'cf-player-match-value');
+      value.append(
+        createEl('span', '', 'TOTAL WAGER'),
+        createEl('strong', '', '⛃ ' + moneyFromCents(player.wagerAmountCents || 0))
+      );
+      top.append(identity, value);
+      side.appendChild(top);
+      const meta = createEl('div', 'cf-player-match-meta', String(player.choice || '').toUpperCase() + ' · ' + (Array.isArray(player.items) ? player.items.length : 0) + ' ITEMS');
+      side.appendChild(meta);
+      const grid = createEl('div', 'cf-player-match-items');
+      const items = Array.isArray(player.items) ? player.items : [];
+      if (items.length) items.forEach((item) => grid.appendChild(renderChallengeItemCard(item)));
+      else grid.appendChild(createEl('div', 'cf-challenge-no-items', 'No wager items recorded.'));
+      side.appendChild(grid);
+      participants.appendChild(side);
+    };
+    addParticipant(match.creator, 'CHALLENGE CREATOR');
+    addParticipant(match.opponent, 'JOINING PLAYER');
+    panel.appendChild(participants);
+
+    const footer = createEl('div', 'cf-player-match-footer');
+    footer.append(
+      createEl('span', '', 'COMBINED POT'),
+      createEl('strong', '', '⛃ ' + moneyFromCents(match.totalWagerCents || 0))
+    );
+    panel.appendChild(footer);
+  }
+
   async function refreshChallenges(showStatus = false) {
     if (state.mode !== 'player' && !showStatus) return;
     try {
@@ -620,16 +723,42 @@
       list.replaceChildren(fragment);
       return;
     }
-    const myId = getSession() && getSession().record ? getSession().record.id : '';
+    const session = getSession();
+    const myId = session && session.record ? session.record.id : '';
     state.challenges.forEach((challenge) => {
       const row = createEl('article', 'cf-challenge-row');
       const copy = createEl('div', 'cf-challenge-row-copy');
-      const who = challenge.isMine ? 'YOUR CHALLENGE' : String(challenge.creatorUsername || 'TF2GRAND PLAYER');
-      copy.append(createEl('strong', '', who), createEl('span', '', moneyFromCents(challenge.wagerAmountCents) + ' coins of items · ' + String(challenge.creatorChoice || '').toUpperCase()));
-      const count = Array.isArray(challenge.items) ? challenge.items.length : 0;
-      copy.appendChild(createEl('small', '', count + ' wager item(s) · expires ' + new Date(challenge.expiresAt).toLocaleTimeString()));
+      const identity = createEl('div', 'cf-challenge-identity');
+      const username = String(challenge.creatorUsername || 'TF2GRAND PLAYER');
+      identity.appendChild(createEl('strong', 'cf-challenge-username', username));
+      if (challenge.isMine || challenge.creatorId === myId) {
+        identity.appendChild(createEl('span', 'cf-challenge-own-tag', 'YOU'));
+      }
+
+      const wagerCents = Number(challenge.wagerAmountCents || 0);
+      const fallbackRange = playerJoinRangeCents(wagerCents);
+      const minJoinCents = Number.isFinite(Number(challenge.minJoinWagerCents))
+        ? Number(challenge.minJoinWagerCents) : fallbackRange.min;
+      const maxJoinCents = Number.isFinite(Number(challenge.maxJoinWagerCents))
+        ? Number(challenge.maxJoinWagerCents) : fallbackRange.max;
+      const summary = createEl('div', 'cf-challenge-summary');
+      summary.append(
+        createEl('strong', 'cf-challenge-total', 'TOTAL WAGER · ⛃ ' + moneyFromCents(wagerCents)),
+        createEl('span', 'cf-challenge-range', 'JOIN RANGE · ⛃ ' + moneyFromCents(minJoinCents) + '–' + moneyFromCents(maxJoinCents)),
+        createEl('span', 'cf-challenge-choice', String(challenge.creatorChoice || '').toUpperCase() + ' · EXPIRES ' + new Date(challenge.expiresAt).toLocaleTimeString())
+      );
+
+      const items = Array.isArray(challenge.items) ? challenge.items : [];
+      const itemGrid = createEl('div', 'cf-challenge-items');
+      if (items.length) {
+        items.forEach((item) => itemGrid.appendChild(renderChallengeItemCard(item)));
+      } else {
+        itemGrid.appendChild(createEl('div', 'cf-challenge-no-items', 'Wager item details unavailable'));
+      }
+
+      copy.append(identity, summary, itemGrid);
       row.appendChild(copy);
-      if (challenge.isMine) {
+      if (challenge.isMine || challenge.creatorId === myId) {
         const cancel = createEl('button', 'theme-btn danger cf-challenge-action', 'CANCEL');
         cancel.type = 'button';
         cancel.disabled = state.busy;
@@ -637,11 +766,13 @@
         row.appendChild(cancel);
       } else {
         const matchValue = selectedValueCents();
-        const matches = state.preview && matchValue === Number(challenge.wagerAmountCents);
-        const accept = createEl('button', 'cta-btn compact cf-challenge-action', matches ? 'ACCEPT' : 'SELECT EQUAL VALUE');
+        const inRange = Boolean(state.preview && matchValue >= minJoinCents && matchValue <= maxJoinCents);
+        const accept = createEl('button', 'cta-btn compact cf-challenge-action', inRange ? 'ACCEPT' : 'SELECT 95–105%');
         accept.type = 'button';
-        accept.disabled = state.busy || !matches || !state.selectedIds.size;
-        accept.title = matches ? 'Accept this challenge with your selected items.' : 'Select items whose server-calculated value exactly matches this wager.';
+        accept.disabled = state.busy || !inRange || !state.selectedIds.size;
+        accept.title = inRange
+          ? 'Accept with your selected items. Your total is within 95–105% of the creator’s wager.'
+          : 'Select items worth between ⛃ ' + moneyFromCents(minJoinCents) + ' and ⛃ ' + moneyFromCents(maxJoinCents) + '.';
         accept.addEventListener('click', () => acceptChallenge(challenge.id));
         row.appendChild(accept);
       }
@@ -659,8 +790,9 @@
         if (match.status === 'open' || match.status === 'matched' || match.status === 'settling') {
           remaining.push(id);
         } else if (match.status === 'completed') {
+          renderPlayerMatchDetails(match);
           const session = getSession();
-          const won = Boolean(session && match.winner === session.record.id);
+          const won = Boolean(session && (match.winnerId || match.winner) === session.record.id);
           setStatus('Your player challenge finished: ' + String(match.result || '').toUpperCase() + ' — ' + (won ? 'YOU WON' : 'YOU LOST') + '.', won ? 'success' : 'info');
           await refreshWallet(false);
         } else if (match.status === 'cancelled' || match.status === 'expired') {
@@ -727,16 +859,25 @@
   async function acceptChallenge(id) {
     const ids = selectedIds();
     if (!ids.length || !state.preview) {
-      setStatus('Select items whose value matches the challenge before accepting.', 'error');
+      setStatus('Select items worth between 95% and 105% of the creator’s wager before accepting.', 'error');
       return;
     }
     state.busy = true;
     renderServerUI();
-    setStatus('Submitting your equal-value wager. The server is resolving the match…');
+    setStatus('Submitting your 95–105% wager. The server is resolving the match…');
     try {
       const response = await api('/api/tf2grand/coinflip/player-challenges/' + encodeURIComponent(id) + '/accept', 'POST', { itemIds: ids });
       const match = response.match || {};
+      if (id) addTrackedId(id);
       await animateCoin(match.result || response.result);
+      let playerMatch = response.playerMatch || null;
+      if (!playerMatch && id) {
+        try {
+          const detailResponse = await api('/api/tf2grand/coinflip/player-challenges/' + encodeURIComponent(id), 'GET');
+          playerMatch = detailResponse.match || null;
+        } catch (_) {}
+      }
+      if (playerMatch) renderPlayerMatchDetails(playerMatch);
       state.selectedIds.clear();
       state.preview = null;
       await refreshWallet(false);

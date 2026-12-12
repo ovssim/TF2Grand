@@ -15,3 +15,59 @@
 .cf-challenge-list{display:grid;gap:8px}.cf-challenge-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px;background:#0e141b;border:1px solid #2c3944;border-radius:9px}.cf-challenge-row-copy{display:grid;gap:4px;min-width:0}.cf-challenge-row-copy strong{font-size:11px;letter-spacing:.8px;color:#eff5f7}.cf-challenge-row-copy span{font-size:12px;color:#d9e1e5}.cf-challenge-row-copy small{font-size:10px;color:#8494a0}.cf-challenge-action{flex:0 0 auto;white-space:nowrap}
 #coinflip-status[data-server-state="error"]{color:#ff969f}#coinflip-status[data-server-state="success"]{color:#8de2c0}
 @media(max-width:650px){.cf-account-controls{padding:13px}.cf-account-mode-row{align-items:stretch}.cf-account-mode-buttons{width:100%}.cf-account-mode-buttons button{flex:1;padding:10px 7px;font-size:9px}.cf-account-settings{align-items:stretch;gap:12px}.cf-account-bot-picker,.cf-account-bot-picker select{width:100%;max-width:none}.cf-account-choice{width:100%}.cf-account-choice button{flex:1}.cf-account-rules{flex-basis:100%}.cf-challenge-board{padding:12px}.cf-challenge-row{align-items:flex-start;flex-direction:column}.cf-challenge-action{width:100%}}
+
+/* Player challenges: username, wager amount, join range and item cards. */
+.cf-challenge-row{align-items:flex-start;}
+.cf-challenge-row-copy{flex:1 1 auto;gap:9px;min-width:0;}
+.cf-challenge-identity{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.cf-challenge-username{font-size:13px!important;letter-spacing:.45px!important;color:#f4f7fa!important;}
+.cf-challenge-own-tag{display:inline-flex;align-items:center;padding:3px 7px;border:1px solid #4a8290;border-radius:999px;background:#1c3944;color:#9de7e7;font-size:8px;font-weight:950;letter-spacing:1px;}
+.cf-challenge-summary{display:flex;align-items:center;gap:7px 14px;flex-wrap:wrap;}
+.cf-challenge-total{color:#fff0c9;font-size:11px;letter-spacing:.35px;}
+.cf-challenge-range{color:#8ee0c4;font-size:10px;font-weight:850;}
+.cf-challenge-choice{color:#9daeba;font-size:9px;}
+.cf-challenge-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:7px;max-height:170px;overflow:auto;padding:2px 4px 2px 0;}
+.cf-challenge-item-card{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 8px;border:1px solid #2e3d49;border-radius:8px;background:linear-gradient(145deg,#18232d,#10161d);}
+.cf-challenge-item-image,.cf-challenge-item-card img{display:block;flex:0 0 42px;width:42px;height:42px;object-fit:contain;border-radius:5px;background:#0a1016;}
+.cf-challenge-item-placeholder{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:5px;background:#0a1016;color:#738895;font-size:22px;}
+.cf-challenge-item-details{display:grid;gap:3px;min-width:0;}
+.cf-challenge-item-name{overflow:hidden;color:#e7edf1;font-size:10px;line-height:1.3;text-overflow:ellipsis;white-space:nowrap;}
+.cf-challenge-item-price{color:#9fc9d0;font-size:9px;font-weight:850;}
+.cf-challenge-no-items{color:#82939f;font-size:10px;padding:5px 0;}
+
+/* Restore the original TF2 Kunai emblem on both coin faces; result text stays in the status line. */
+#coinflip-section #coin .kunai-face-label{display:none!important;}
+#coinflip-section #coin .kunai-icon{width:57%;height:68%;display:grid;place-items:center;filter:drop-shadow(0 3px 4px #0008);}
+#coinflip-section #coin .kunai-emblem{display:block;width:100%;height:100%;transform:rotate(-33deg);}
+#coinflip-section #coin .tail .kunai-emblem{transform:rotate(32deg);}
+@media(max-width:650px){
+  .cf-challenge-row{align-items:stretch;}
+  .cf-challenge-items{grid-template-columns:repeat(auto-fill,minmax(135px,1fr));max-height:190px;}
+}
+
+
+/* Completed player-vs-player match: show both accounts, every wager item and each total. */
+.cf-player-match-details{margin-top:16px;padding:15px;background:linear-gradient(145deg,#18232c,#10171e);border:1px solid #3a5661;border-radius:12px;}
+.cf-player-match-details[hidden]{display:none!important;}
+.cf-player-match-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:13px;padding-bottom:12px;border-bottom:1px solid #2d3d47;}
+.cf-player-match-heading,.cf-player-match-outcome{display:grid;gap:4px;}
+.cf-player-match-title{color:#f2f6f8;font:20px var(--font-display,inherit);letter-spacing:.6px;}
+.cf-player-match-outcome{text-align:right;}
+.cf-player-match-result{color:#78d6d3;font-size:9px;font-weight:950;letter-spacing:1.4px;}
+.cf-player-match-winner{color:#ffe3a5;font-size:11px;letter-spacing:.3px;}
+.cf-player-match-participants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.cf-player-match-side{min-width:0;padding:11px;background:#0d141b;border:1px solid #2d3c47;border-radius:9px;}
+.cf-player-match-side-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.cf-player-match-player,.cf-player-match-value{display:grid;gap:4px;min-width:0;}
+.cf-player-match-role{color:#8295a1;font-size:8px;font-weight:950;letter-spacing:1.2px;}
+.cf-player-match-username{overflow-wrap:anywhere;color:#f4f7f9;font-size:13px;letter-spacing:.25px;}
+.cf-player-match-value{text-align:right;flex:0 0 auto;}
+.cf-player-match-value span{color:#8b9aa5;font-size:8px;font-weight:900;letter-spacing:1px;}
+.cf-player-match-value strong{color:#ffe2a5;font-size:12px;white-space:nowrap;}
+.cf-player-match-meta{margin:9px 0 7px;color:#91a5b0;font-size:9px;font-weight:850;letter-spacing:.8px;}
+.cf-player-match-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:6px;max-height:210px;overflow:auto;padding-right:3px;}
+.cf-player-match-items .cf-challenge-item-card{padding:5px;}
+.cf-player-match-items .cf-challenge-item-image,.cf-player-match-items .cf-challenge-item-card img{width:36px;height:36px;flex-basis:36px;}
+.cf-player-match-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;padding-top:10px;border-top:1px solid #2d3d47;color:#9aabb5;font-size:9px;font-weight:950;letter-spacing:1.1px;}
+.cf-player-match-footer strong{color:#fff0c9;font-size:14px;letter-spacing:.2px;}
+@media(max-width:700px){.cf-player-match-participants{grid-template-columns:minmax(0,1fr);}.cf-player-match-outcome{text-align:left;}.cf-player-match-head{display:grid;}}
