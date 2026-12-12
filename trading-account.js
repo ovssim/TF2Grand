@@ -23,7 +23,7 @@
       ? window.TF2GRAND_ACCOUNT.getSession() : null;
   }
   function requestId() {
-    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return 'trade-v3-' + window.crypto.randomUUID();
     var bytes = new Uint8Array(16);
     if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
     else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
