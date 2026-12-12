@@ -50,7 +50,7 @@
   }
 
   function saveSession(authData) {
-    if (!session && typeof Blackjack !== "undefined" && Blackjack.running) throw new Error("Finish your guest Blackjack hand before signing in.");
+    if (!session && ((typeof Blackjack !== "undefined" && Blackjack.running)||(typeof CaseBattle!=="undefined"&&CaseBattle.running)||(typeof Upgrader!=="undefined"&&Upgrader.upgrading)||(typeof Champion!=="undefined"&&Champion.battleRunning)||(typeof isSpinning!=="undefined"&&isSpinning)||(typeof isFlipping!=="undefined"&&isFlipping)||window.TF2GRAND_EXTRA_BUSY?.()||window.TF2GRAND_WHEEL_BUSY?.())) throw new Error("Finish your active guest games before signing in.");
     if (!authData || typeof authData.token !== 'string' || !authData.record) {
       throw new Error('PocketBase returned an incomplete login response.');
     }
@@ -325,7 +325,7 @@
         <h2 id="grand-auth-title">PLAYER ACCESS</h2>
         <p class="grand-auth-intro">Use a username and password.</p>
         <div class="grand-auth-warning" role="note">
-          Important: your account login is active, but game coins and inventory still use this browser's local save. The legacy import copies a one-time snapshot; shared balances and cross-device syncing are not active yet. Do not use trading or the marketplace until the shared-economy update is installed. \n Basically, do not use this for now until future notice.
+          Sign in to use your account wallet, backpack, games, vault and profile across devices. Guest saves remain separate. All currency and rewards are virtual; no cash-out.
         </div>
         <div class="grand-auth-tabs" id="grand-auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" data-account-tab="login" role="tab" aria-selected="true">SIGN IN</button>

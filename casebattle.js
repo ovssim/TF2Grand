@@ -23,6 +23,9 @@ const CaseBattle = {
 function cbSaveDraft(){
   localStorage.setItem(CASEBATTLE_DRAFT_KEY,JSON.stringify({queue:CaseBattle.queue,mode:CaseBattle.mode,bots:CaseBattle.bots,shared:CaseBattle.shared,cursed:CaseBattle.cursed,fast:CaseBattle.fast}));
 }
+const cbSession=()=>window.TF2GRAND_ACCOUNT?.getSession();
+const cbBalance=()=>cbSession()?(window.TF2GRAND_ECONOMY?.snapshot()?.wallet?.coinBalanceCents??0):cents(coins);
+let cbPending=null,cbReceipt=null;
 function cbMoney(c){return `⛃ ${money(fromCents(c))}`;}
 function cbCaseById(id){return cases.find(entry => entry.id === id);}
 function cbCostCents(){return CaseBattle.queue.reduce((sum,id)=>sum+cents(cbCaseById(id)?.price || 0),0);}
@@ -104,8 +107,8 @@ function cbRenderQueue(){
   const team=cbGroupSize(),botCount=cbBotCount();
   $('cb-participants').textContent=`YOU + ${botCount} BOT${botCount===1?'':'S'}`;
   $('cb-team-preview').textContent=team===1?'REGULAR · FREE-FOR-ALL':`${team} vs ${team} · TEAMS`;
-  $('cb-start').disabled=CaseBattle.running||!CaseBattle.queue.length||cbCostCents()>cents(coins);
-  $('cb-start').textContent=cbCostCents()>cents(coins)?'NOT ENOUGH COINS':'⚔ START CASE BATTLE';
+  $('cb-start').disabled=CaseBattle.running||!CaseBattle.queue.length||cbCostCents()>cbBalance();
+  $('cb-start').textContent=cbCostCents()>cbBalance()?'NOT ENOUGH COINS':'⚔ START CASE BATTLE';
   cbSaveDraft();
 }
 function cbRemove(index){if(CaseBattle.running)return;CaseBattle.queue.splice(index,1);cbRenderQueue();}
@@ -199,7 +202,7 @@ async function cbAnimateRound(gameCase,index){
   $('cb-round-label').textContent=`ROUND ${index+1} / ${CaseBattle.lineup.length}`;
   $('cb-current-case').textContent=gameCase.name.toUpperCase();
   const participants=CaseBattle.participants;
-  const results=participants.map(()=>getRandomItem(gameCase.items));
+  const results=cbReceipt?cbReceipt.rounds[index]:participants.map(()=>getRandomItem(gameCase.items));
 
   if(results.some(item=>!item))throw new Error(`Invalid drop pool: ${gameCase.name}`);
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -254,6 +257,7 @@ function cbSettle(result){
   if(CaseBattle.settled)return;
   CaseBattle.settled=true;
 
+  if(!cbReceipt){
   const bots=CaseBattle.participants.filter(p=>!p.player);
   const pot=fromCents(CaseBattle.poolCents);
   const group=cbGroupSize();
@@ -270,7 +274,8 @@ function cbSettle(result){
   localStorage.removeItem(CASEBATTLE_ESCROW_KEY);
   awardSpendXP(fromCents(CaseBattle.entryCostCents),'casebattle');
   if(result.payoutCents>0)recordWin('Case Battle',{prizeCoins:fromCents(result.payoutCents)});
-  CaseBattle.running=false;
+  }else{CaseBattle.payoutCents=result.payoutCents;window.TF2GRAND_ECONOMY?.refresh();}
+  CaseBattle.running=false;cbReceipt=null;
 
   CaseBattle.queue=[];cbSaveDraft();
   const win=result.userWon;
@@ -286,11 +291,13 @@ function cbSettle(result){
 }
 async function cbStart(){
   if(cbAtRisk())return siteAlert('Finish the current game before starting a Case Battle.');
+  const session=cbSession();
   const lineup=cbValidLineup();
   if(!lineup.length||lineup.length!==CaseBattle.queue.length)return siteAlert('Choose one or more valid cases before starting.');
   const cost=cbCostCents();
   if(!Number.isSafeInteger(cost)||cost<=0)return siteAlert('Choose a lineup that has a positive total entry price.');
-  if(cost>cents(coins))return siteAlert(`Insufficient virtual coins. Battle costs ${cbMoney(cost)}; wallet contains ${money(coins)}.`);
+  if(cost>cbBalance())return siteAlert(`Insufficient virtual coins. Battle costs ${cbMoney(cost)}; wallet contains ${money(cbBalance()/100)}.`);
+  if(session&&lineup.length>100)return siteAlert("Account Case Battles support up to 100 rounds per request.");
   if(lineup.length>50){
     const confirmed=await siteConfirm(`This battle contains ${lineup.length} rounds. All participants will spin once per round. Continue for ${cbMoney(cost)}?`,'LONG CASE BATTLE');
     if(!confirmed||cbAtRisk())return;
@@ -300,26 +307,36 @@ async function cbStart(){
   CaseBattle.running=true;CaseBattle.settled=false;
   CaseBattle.lineup=lineup;CaseBattle.participants=cbPickParticipants();CaseBattle.roundsPlayed=0;
   CaseBattle.poolCents=0;CaseBattle.payoutCents=0;CaseBattle.entryCostCents=cost;
+  if(session){
+    if(!cbPending||cbPending.token!==session.token)cbPending={token:session.token,body:{action:'start',requestId:makeItemId(),queue:[...CaseBattle.queue],mode:CaseBattle.mode,bots:CaseBattle.bots,shared:CaseBattle.shared,cursed:CaseBattle.cursed}};
+    $('cb-start').disabled=true;
+    try{const r=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/casebattle',{method:'POST',token:session.token,body:cbPending.body});if(cbSession()?.token!==session.token)throw Error('Account changed; check wallet history.');cbPending=null;cbReceipt=r.battle;
+    if(!cbReceipt||!Array.isArray(cbReceipt.rounds))throw Error('Battle receipt missing');
+    // A network retry may return the original configuration. Display the actual paid battle.
+    Object.assign(CaseBattle,{queue:cbReceipt.queue,mode:cbReceipt.mode,bots:cbReceipt.bots,shared:cbReceipt.shared,cursed:cbReceipt.cursed,lineup:cbReceipt.queue.map(cbCaseById),entryCostCents:cbReceipt.cost});CaseBattle.participants=cbPickParticipants();window.TF2GRAND_ECONOMY?.refresh();
+    }catch(e){if(e.status&&e.status<500)cbPending=null;CaseBattle.running=false;cbReceipt=null;cbRenderQueue();return siteAlert(e.message+' — if a wager was processed, its settlement is in your wallet history. Retry to recover the receipt.');}
+  }else{
   for(const p of CaseBattle.participants)if(!p.player)window.TF2BotLedger?.wager(p.name,fromCents(cost));
   const original=cents(coins),charged=original-cost;
   localStorage.setItem(CASEBATTLE_ESCROW_KEY,JSON.stringify({status:'pending',originalCents:original,chargedCents:charged,session:`${Date.now()}-${Math.random()}`}));
   coins=fromCents(charged);updateCoins();
+  }
   $('cb-setup').hidden=true;$('cb-arena').hidden=false;$('cb-result').hidden=true;$('cb-running-note').hidden=false;
   $('cb-format-tag').textContent=cbGroupSize()===1?`${CaseBattle.participants.length} PLAYERS · REGULAR`:`${cbGroupSize()} vs ${cbGroupSize()} · TEAMS`;
   $('cb-modifier-tags').textContent=[CaseBattle.shared?'SHARED':'',CaseBattle.cursed?'CURSED':''].filter(Boolean).join(' + ')||'STANDARD';
-  $('cb-progress-fill').style.width='0%';$('cb-progress-label').textContent=`0 / ${lineup.length} ROUNDS`;
+  $('cb-progress-fill').style.width='0%';$('cb-progress-label').textContent=`0 / ${CaseBattle.lineup.length} ROUNDS`;
   $('cb-history').replaceChildren();cbRenderParticipants();cbRenderTeamTotals();
   try{
-    for(let i=0;i<lineup.length;i++)await cbAnimateRound(lineup[i],i);
-    cbSettle(cbCalculateResult());
+    for(let i=0;i<CaseBattle.lineup.length;i++)await cbAnimateRound(CaseBattle.lineup[i],i);
+    cbSettle(cbReceipt||cbCalculateResult());
   }catch(error){
     console.error('Case Battle stopped unexpectedly:',error);
-    const receipt=safeJSON(CASEBATTLE_ESCROW_KEY,null);
+    if(!session){const receipt=safeJSON(CASEBATTLE_ESCROW_KEY,null);
     if(receipt?.status==='pending'&&cents(coins)===receipt.chargedCents){coins=fromCents(receipt.originalCents);updateCoins();}
-    localStorage.removeItem(CASEBATTLE_ESCROW_KEY);
-    CaseBattle.running=false;CaseBattle.settled=true;
+    localStorage.removeItem(CASEBATTLE_ESCROW_KEY);}
+    cbReceipt=null;CaseBattle.running=false;CaseBattle.settled=true;
     $('cb-result').hidden=false;$('cb-result-heading').textContent='BATTLE CANCELLED';
-    $('cb-result-description').textContent='A case could not be opened. Your entry was refunded. No XP was awarded.';
+    $('cb-result-description').textContent=session?'Animation interrupted. The account battle was settled on the server; check your wallet history.':'A case could not be opened. Your entry was refunded. No XP was awarded.';
     $('cb-result-breakdown').replaceChildren();$('cb-running-note').hidden=true;
     cbRenderQueue();
   }
@@ -340,7 +357,7 @@ function cbReplay(){
   $('cb-mode').value=CaseBattle.mode;$('cb-bots').value=String(CaseBattle.bots);
   $('cb-shared').checked=CaseBattle.shared;$('cb-cursed').checked=CaseBattle.cursed;$('cb-fast').checked=CaseBattle.fast;
   cbAgain();cbUpdateOptions();
-  if(cbCostCents()>cents(coins))return siteAlert('You need more virtual coins to repeat this battle. Your lineup has been restored for later.');
+  if(cbCostCents()>cbBalance())return siteAlert('You need more virtual coins to repeat this battle. Your lineup has been restored for later.');
   cbStart();
 }
 function setupCaseBattle(){
@@ -370,3 +387,6 @@ function setupCaseBattle(){
   });
 }
 document.addEventListener('DOMContentLoaded',setupCaseBattle);
+
+window.TF2GRAND_ACCOUNT_CASEBATTLE=true;window.addEventListener('tf2grand:walletchange',()=>{if(!CaseBattle.running)cbRenderQueue();});
+window.addEventListener("tf2grand:accountchange",()=>{if(!CaseBattle.running){cbPending=null;cbRenderQueue();}});

@@ -6,7 +6,7 @@ window.addEventListener('tf2grand:accountchange',()=>{const token=session()?.tok
 window.TF2GRAND_ACCOUNT_UPGRADE=async function(){
  const s=session();if(!s||Upgrader.upgrading)return;
  const ids=getUpgradeWagerItems().map(i=>i.uid),targets=Upgrader.selectedTargets.map(i=>i.catalogId);
- if(!pending&&(!ids.length||!targets.length||ids.length>20||targets.length>20))return siteAlert('Select 1–20 wager items and 1–20 targets.');
+ if(!pending&&(!ids.length||!targets.length))return siteAlert('Select wager items and target items.');
  if(!pending)pending={ids,targets,zone:Upgrader.zoneStart,requestId:makeItemId()};
  const body=pending;Upgrader.upgrading=true;updateUI();renderWager();paintTargets(true);$('upgrade-zone-slider').disabled=true;$('upgrade-btn').textContent='◉ SPINNING...';$('upgrade-result-status').textContent='CONTACTING ACCOUNT SERVER…';
  let result=null;
