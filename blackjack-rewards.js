@@ -170,8 +170,8 @@ function experienceNeeded(level) {
   const n=Math.max(1,Math.floor(level));
   return Math.ceil(85*Math.pow(1.085,Math.min(n-1,59))*Math.pow(1.012,Math.max(0,n-60)));
 }
-function loadRewardTrack() {
-  const saved=safeJSON(REWARD_STORAGE_KEY,{});
+function loadRewardTrack(accountProgress) {
+  const saved=accountProgress || safeJSON(REWARD_STORAGE_KEY,{});
   return {
     level:Math.max(1,Math.min(500,Math.floor(Number(saved.level)||1))),
     xp:Math.max(0,Math.min(1e13,Number(saved.xp)||0)),
@@ -180,8 +180,13 @@ function loadRewardTrack() {
   };
 }
 let RewardTrack=loadRewardTrack();
-function saveRewardTrack(){localStorage.setItem(REWARD_STORAGE_KEY,JSON.stringify(RewardTrack));}
+function signedRewardAccount(){return window.TF2GRAND_ACCOUNT && window.TF2GRAND_ACCOUNT.getSession && window.TF2GRAND_ACCOUNT.getSession();}
+function syncAccountRewards(){const s=signedRewardAccount(); RewardTrack=loadRewardTrack(s ? (s.record.rewardProgress || {}) : null); renderRewardPath();}
+window.addEventListener("tf2grand:accountchange",syncAccountRewards);
+window.addEventListener("DOMContentLoaded",syncAccountRewards);
+function saveRewardTrack(){if(signedRewardAccount())return;localStorage.setItem(REWARD_STORAGE_KEY,JSON.stringify(RewardTrack));}
 function awardSpendXP(amount,source='game') {
+  if(signedRewardAccount())return;
   const n=Number(amount);
   if(!Number.isFinite(n)||n<=0)return;
   const spent=fromCents(cents(n));
@@ -292,6 +297,7 @@ async function showRewardReel(options,winningIndex,heading){
   overlay.remove();
 }
 async function claimReward(level){
+  if(signedRewardAccount())return siteAlert("Account reward claiming is not yet supported. Your saved progress is preserved.");
   if(!Number.isInteger(level)||level<2||level>500||level>RewardTrack.level||RewardTrack.claimed.includes(level))return;
   const box=isRewardCaseLevel(level),gameCase=box?rewardCaseForLevel(level):null;
   if(box&&!gameCase)return siteAlert('The case catalog has not loaded yet.');

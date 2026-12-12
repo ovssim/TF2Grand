@@ -10,6 +10,7 @@
     wallet: null,
     trades: [],
     selectedCreate: {},
+    requested: {}, recipientItems: [], loadedUsername: "",
     selectedAccept: {},
     activeTrade: null,
     busy: false,
@@ -26,7 +27,7 @@
     var bytes = new Uint8Array(16);
     if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
     else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-    return 'trade-' + Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    return 'trade-v3-' + Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
   }
   function money(value) {
     return Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -145,6 +146,7 @@
       '  <label class="trade-label" for="trade-recipient">RECIPIENT USERNAME</label><input class="site-input" id="trade-recipient" maxlength="32" autocomplete="off" placeholder="Enter their exact username">',
       '  <div class="trade-picker-heading"><div><strong>YOUR AVAILABLE ITEMS</strong><small>Select the items you want to offer.</small></div><div class="trade-picker-actions"><span id="trade-create-count">0 SELECTED</span><button class="theme-btn" id="trade-inventory-refresh-btn" type="button">↻ REFRESH INVENTORY</button></div></div>',
       '  <div class="trade-item-grid" id="trade-create-inventory"><div class="trade-empty">Sign in to load your PocketBase backpack.</div></div>',
+      '  <button class="theme-btn" id="trade-load-recipient" type="button">LOAD RECIPIENT BACKPACK</button><div class="trade-picker-heading">ITEMS YOU REQUEST (optional)</div><div class="trade-item-grid" id="trade-request-inventory"></div>',
       '  <div class="trade-create-footer"><div><span>YOUR OFFER</span><strong id="trade-create-total">⛃ 0.00</strong></div><button class="cta-btn" id="trade-send-btn" type="button">SEND TRADE OFFER</button></div>',
       ' </div>',
       ' <div class="trade-panel-card"><div class="trade-panel-title"><div><div class="label-caps">INBOX / OUTBOX</div><h3>TRADE OFFERS</h3></div><button class="theme-btn" id="trade-refresh-btn" type="button">↻ REFRESH</button></div>',
@@ -279,20 +281,7 @@
     root.appendChild(parties);
 
     if (pending && isRecipient) {
-      root.appendChild(el('div', 'trade-picker-heading', 'SELECT ITEMS YOU WILL GIVE IN EXCHANGE'));
-      root.appendChild(el('p', 'trade-detail-hint', 'Your selected items will transfer to the sender when you accept. Acceptance completes the exchange immediately.'));
-      var picker = el('div', 'trade-item-grid trade-accept-grid');
-      var items = availableItems();
-      if (!items.length) picker.appendChild(el('div', 'trade-empty', 'You have no available tradeable items.'));
-      items.forEach(function (item) {
-        picker.appendChild(itemCard(item, !!state.selectedAccept[item.id], function (chosen) {
-          if (state.selectedAccept[chosen.id]) delete state.selectedAccept[chosen.id];
-          else state.selectedAccept[chosen.id] = true;
-          renderDetail();
-        }, false));
-      });
-      root.appendChild(picker);
-      root.appendChild(el('div', 'trade-offer-total trade-accept-total', 'Your selected items: ⛃ ' + moneyCents(totalForIds(Object.keys(state.selectedAccept)))));
+      root.appendChild(el('p','trade-detail-hint','Review the exact items above. Requested items must still be available when you accept.'));
     } else if (pending) {
       root.appendChild(el('p', 'trade-detail-hint', 'Your offered items are locked while you wait for the recipient. You can cancel the offer to unlock them.'));
     }
@@ -300,7 +289,7 @@
     var actions = el('div', 'trade-detail-actions');
     if (pending && isRecipient) {
       var accept = el('button', 'cta-btn', 'ACCEPT & EXCHANGE ITEMS'); accept.id = 'trade-accept-btn'; accept.type = 'button';
-      accept.disabled = state.busy || Object.keys(state.selectedAccept).length < 1;
+      accept.disabled = state.busy;
       accept.addEventListener('click', acceptTrade);
       var decline = el('button', 'theme-btn danger', 'DECLINE OFFER'); decline.id = 'trade-decline-btn'; decline.type = 'button';
       decline.disabled = state.busy; decline.addEventListener('click', declineTrade);
@@ -367,14 +356,15 @@
     var recipient = $('trade-recipient');
     var username = recipient ? recipient.value.trim() : '';
     var itemIds = Object.keys(state.selectedCreate);
+    if (username !== state.loadedUsername) { setStatus("Load the recipient backpack first.", "error"); return; }
     if (!username) { setStatus('Enter the recipient’s exact TF2GRAND username.', 'error'); return; }
     if (itemIds.length > 20) { setStatus('Select no more than 20 items.', 'error'); return; }
     if (!itemIds.length) { setStatus('Select at least one item to offer.', 'error'); return; }
     if (!window.confirm('Send a trade offer to ' + username + '? Your selected items will be locked until the offer is completed, cancelled, declined, or expires.')) return;
     setBusy(true); setStatus('Creating your trade offer…', 'info');
     try {
-      var result = await api('/api/tf2grand/trades', 'POST', { recipientUsername: username, itemIds: itemIds, requestId: requestId() });
-      state.selectedCreate = {};
+      var result = await api('/api/tf2grand/trades', 'POST', { recipientUsername: username, itemIds: itemIds, requestedIds: Object.keys(state.requested), requestId: requestId() });
+      state.selectedCreate = {}; clearRequested();
       if (recipient) recipient.value = '';
       state.activeTrade = result.trade || null;
       setStatus(result.duplicate ? 'This trade request was already processed.' : 'Trade offer sent. Your offered items are now locked.', 'success');
@@ -396,7 +386,7 @@
   async function acceptTrade() {
     if (state.busy || !state.activeTrade) return;
     var ids = Object.keys(state.selectedAccept);
-    if (!ids.length) { setStatus('Select at least one item to exchange.', 'error'); return; }
+
     if (!window.confirm('Accept this trade? The items on both sides will transfer immediately. This cannot be undone.')) return;
     setBusy(true); setStatus('Completing the exchange…', 'info');
     try {
@@ -437,13 +427,19 @@
     state.trades = Array.isArray(results[1].trades) ? results[1].trades : [];
     renderCreateInventory(); renderTradeList(); renderDetail();
   }
+  function clearRequested(){ state.requested={}; state.recipientItems=[]; state.loadedUsername=""; var r=$("trade-request-inventory"); if(r)r.replaceChildren(); }
+  function renderRequested(){ var r=$("trade-request-inventory"); r.replaceChildren(); state.recipientItems.forEach(function(item){r.appendChild(itemCard(item,!!state.requested[item.id],function(){if(state.requested[item.id])delete state.requested[item.id];else if(Object.keys(state.requested).length<20)state.requested[item.id]=true;renderRequested();},false));}); }
+  async function loadRecipient(){ clearRequested(); var name=$("trade-recipient").value.trim(); if(!name)return; var current=session(); try { var result=await api("/api/tf2grand/trade-backpack/"+encodeURIComponent(name)); if(!session() || !current || session().token!==current.token || $("trade-recipient").value.trim()!==name)return; state.loadedUsername=name; state.recipientItems=result.items||[]; renderRequested(); setStatus("Recipient backpack loaded. Select requested items or leave empty for a gift.","success"); } catch(e){setStatus(e.message,"error");} }
   function bind() {
+    $("trade-load-recipient").addEventListener("click",loadRecipient);
+    $("trade-recipient").addEventListener("input",clearRequested);
     var send = $('trade-send-btn'); if (send) send.addEventListener('click', createTrade);
     var refresh = $('trade-refresh-btn'); if (refresh) refresh.addEventListener('click', refreshAll);
     var refreshInventory = $('trade-inventory-refresh-btn');
     if (refreshInventory) refreshInventory.addEventListener('click', refreshAll);
 
     window.addEventListener('tf2grand:accountchange', function () {
+      clearRequested();
       state.wallet = null;
       state.trades = [];
       state.activeTrade = null;
