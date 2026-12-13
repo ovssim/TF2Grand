@@ -365,6 +365,28 @@
         { "name": "Bonzo the All-Gnawing Whoopee Cap", "rarity": "mythical", "price": 2250.00, "weight": 10, "image": "images/items/IMG_0931.webp", "paint": "#2F4F4F" }
         ]
         }, 
+    {
+  "id": "oldnick",
+  "name": "Old Nick (BIG)",
+  "price": 13.35,
+  "image": "images/cases/new_casestf2easy_cases_old_nick_min.webp",
+  "items": [
+    {  "name": "Prancer's Pride", "rarity": "legendary", "price": 0.07, "weight": 25655, "image": "images/items/a101.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Candy Cantlers", "rarity": "legendary", "price": 0.08, "weight": 20345, "image": "images/items/a102.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Reindoonihorns", "rarity": "legendary", "price": 0.15, "weight": 14561, "image": "images/items/a103.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Scrooge McCrocket", "rarity": "legendary", "price": 0.27, "weight": 10439, "image": "images/items/a104.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "War on Smissmas Battle Hood", "rarity": "legendary", "price": 0.98, "weight": 8158, "image": "images/items/a105.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "War on Smissmas Battle Socks", "rarity": "legendary", "price": 1.05, "weight": 6342, "image": "images/items/a106.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Festive Huntsman", "rarity": "legendary", "price": 7.81, "weight": 4217, "image": "images/items/a107.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Sack Fulla Smissmas", "rarity": "legendary", "price": 8.02, "weight": 3782, "image": "images/items/a108.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Dead Head", "rarity": "legendary", "price": 24.63, "weight": 4200, "image": "images/items/a109.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Collector's Festive Jarate", "rarity": "collector", "price": 200.88, "weight": 1097, "image": "images/items/a110.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Blizzardy Storm A Rather Festive Tree", "rarity": "mythical", "price": 229.37, "weight": 582, "image": "images/items/a111.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Burning Flames Reindoonihorns", "rarity": "mythical", "price": 258.75, "weight": 397, "image": "images/items/a112.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Smissmas Caribou", "rarity": "legendary", "price": 922.5, "weight": 173, "image": "images/items/a113.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Haunted Ghosts Antlers", "rarity": "mythical", "price": 7875, "weight": 43, "image": "images/items/a114.webp", "paint": "", "spell": "", "sheen": "" }
+  ]
+},
         {
       "id": "pyro",
       "name": "Pyro (High)",
