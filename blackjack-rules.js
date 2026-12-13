@@ -1,4 +1,3 @@
-/* Phase 5C independent rules engine. No wallet or UI side effects. */
 (function(root){
 'use strict';
 function value(cards){let n=0,a=0;for(const c of cards){if(c.rank==='A'){n+=11;a++;}else n+=rank(c);}while(n>21&&a-- >0)n-=10;return n;}
