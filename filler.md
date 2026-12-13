@@ -21,7 +21,7 @@ basefiller
     {  "name": "", "rarity": "", "price": , "weight": , "image": "images/items/.webp", "paint": "", "spell": "", "sheen": "" },
     {  "name": "", "rarity": "", "price": , "weight": , "image": "images/items/.webp", "paint": "", "spell": "", "sheen": "" }
   ]
-}
+},
 
      {
       "id": "”,
