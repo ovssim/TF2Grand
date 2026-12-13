@@ -60,6 +60,7 @@
   async function api(path, method, body) {
     var current = session();
     if (!current || !current.token) throw new Error('Sign in to your account to use player trading.');
+    if (path === '/api/tf2grand/wallet' && (!method || method === 'GET') && body === undefined && window.TF2GRAND_PERFORMANCE) return window.TF2GRAND_ACCOUNT.api(path, {token:current.token});
     var headers = { Accept: 'application/json', Authorization: current.token };
     var options = { method: method || 'GET', headers: headers, cache: 'no-store' };
     if (body !== undefined) {
@@ -67,8 +68,10 @@
       options.body = JSON.stringify(body);
     }
     var response;
+    window.TF2GRAND_PERFORMANCE?.invalidate();
     try { response = await fetch(API_ROOT + path, options); }
     catch (_) { throw new Error('Error.'); }
+    finally { window.TF2GRAND_PERFORMANCE?.invalidate(); }
     var payload = null;
     try { payload = await response.json(); } catch (_) {}
     if (!response.ok) {
@@ -298,8 +301,11 @@
     close.addEventListener('click', function () { state.activeTrade = null; state.selectedAccept = {}; renderDetail(); });
     actions.appendChild(close); root.appendChild(actions);
   }
+  var refreshSerial = 0;
   async function refreshAll() {
+    var serial = ++refreshSerial;
     var current = session();
+    function stillCurrent() { var now = session(); return serial === refreshSerial && !!now && now.token === current.token; }
     if (!current || !current.token) {
       state.wallet = null;
       state.trades = [];
@@ -313,8 +319,11 @@
     if (state.busy) return;
     setStatus('Loading your backpack…', 'info');
     try {
-      state.wallet = await api('/api/tf2grand/wallet');
+      var walletResult = await api('/api/tf2grand/wallet');
+      if (!stillCurrent()) return;
+      state.wallet = walletResult;
     } catch (error) {
+      if (!stillCurrent()) return;
       state.wallet = null;
       renderCreateInventory();
       setStatus('Balance request failed: ' + (error.message || 'Unknown error') +
@@ -325,8 +334,10 @@
     setStatus('Loading your trade offers…', 'info');
     try {
       var offerResult = await api('/api/tf2grand/trades');
+      if (!stillCurrent()) return;
       state.trades = Array.isArray(offerResult.trades) ? offerResult.trades : [];
     } catch (error) {
+      if (!stillCurrent()) return;
       state.trades = [];
       renderCreateInventory(); renderTradeList(); renderDetail();
       setStatus('Trading request failed: ' + (error.message || 'Unknown error') +

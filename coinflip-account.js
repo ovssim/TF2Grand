@@ -104,6 +104,7 @@
   async function api(path, method = 'GET', body) {
     const session = getSession();
     if (!session || !session.token) throw new Error('Sign in to your TF2GRAND account to use server-backed Coinflip.');
+    if (path === '/api/tf2grand/wallet' && method === 'GET' && body === undefined && window.TF2GRAND_PERFORMANCE) return window.TF2GRAND_ACCOUNT.api(path, {token:session.token});
     const headers = { Accept: 'application/json', Authorization: 'Bearer ' + session.token };
     const options = { method, headers, cache: 'no-store' };
     if (body !== undefined) {
@@ -111,8 +112,10 @@
       options.body = JSON.stringify(body);
     }
     let response;
+    window.TF2GRAND_PERFORMANCE?.invalidate();
     try { response = await fetch(API_ROOT + path, options); }
     catch (_) { throw new Error('Cannot reach PocketBase. Make sure the TF2GRAND server is running and the configured address is correct.'); }
+    finally { window.TF2GRAND_PERFORMANCE?.invalidate(); }
     let payload = null;
     try { payload = await response.json(); } catch (_) {}
     if (!response.ok) {

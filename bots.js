@@ -85,6 +85,6 @@ function render(){if(!list)return;const fragment=document.createDocumentFragment
 function mount(){const nav=document.querySelector('.grand-sidebar')||document.querySelector('.nav-links');
 if(nav&&panel&&!nav.querySelector('.grand-bots-link')){const a=document.createElement('a');a.href='#grand-bots';a.className='grand-bots-link';a.textContent='◉ Bots';nav.append(a);a.addEventListener('click',e=>{e.preventDefault();panel.hidden=false;render();fetchOnline();panel.scrollIntoView({behavior:'smooth',block:'start'});});$('grand-bots-close')?.addEventListener('click',()=>panel.hidden=true);}}
 document.addEventListener('DOMContentLoaded',mount);mount();
-setInterval(()=>{if(panel&&!panel.hidden)fetchOnline();},3000);window.addEventListener('tf2grand:accountchange',()=>{online=null;if(panel&&!panel.hidden)fetchOnline();});
+setInterval(()=>{if(panel&&!panel.hidden&&!document.hidden)fetchOnline();},5000);window.addEventListener('tf2grand:accountchange',()=>{online=null;if(panel&&!panel.hidden)fetchOnline();});
 window.TF2BotLedger=Object.freeze({wager,payout,record,worth:name=>window.TF2GRAND_ACCOUNT?.getSession()?(online?.find(x=>x.name===name)?.worth??0)/100:ledger[name]?.worth??null});
 })();
