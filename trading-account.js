@@ -344,7 +344,7 @@
     Object.keys(state.selectedAccept).forEach(function (id) { if (!valid[id]) delete state.selectedAccept[id]; });
     renderCreateInventory(); renderTradeList(); renderDetail();
 
-    var inventoryCount = Array.isArray(state.wallet.inventory) ? state.wallet.inventory.length : 0;
+    var inventoryCount = state.wallet && Array.isArray(state.wallet.inventory) ? state.wallet.inventory.length : 0;
     if (inventoryCount === 0) {
       setStatus('Connected to PocketBase, but this account has no imported items yet. Import the browser save before trying to trade.', 'warning');
     } else {
