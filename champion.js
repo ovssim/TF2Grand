@@ -240,13 +240,11 @@ function renderChampionBattleStake(side,items,coinTotal){
   if(count)count.textContent=`${items.length} ITEMS${coinTotal>0?' + COINS':''}`;
 }
 
-// Select the winner exactly once, proportional to wager value. Health and
-// damage are a presentation of that result, not a second random contest.
+
 function weightedFight(aValue,bValue,aHP,bHP,r){
  if(!(aValue>0&&bValue>0&&Number.isFinite(aValue+bValue)))throw new Error('Invalid Champion wager');
  const winner=r()<aValue/(aValue+bValue)?0:1, max=[aHP,bHP];
- // Prefer natural fights with original attack distributions. Reject only
- // animation candidates, never the outcome. Bounded for extreme HP ratios.
+
  for(let attempt=0;attempt<48;attempt++){
   const h=max.slice(),frames=[h.slice()],events=[];let side=r()<.5?0:1;
   for(let n=0;n<32&&h[0]>0&&h[1]>0;n++){
@@ -255,8 +253,7 @@ function weightedFight(aValue,bValue,aHP,bHP,r){
   }
   if(h[winner]>0&&h[1-winner]===0)return {winner,events,frames,max};
  }
- // Rare fallback: create varied alternating damage budgets and a final
- // lethal hit. The survivor can finish at low or high health; no fixed 1 HP.
+
  const first=r()<.5?0:1, count=6+Math.floor(r()*8), turns=[];
  for(let n=0;n<count;n++)turns.push((first+n)%2);if(turns[turns.length-1]!==winner)turns.push(winner);
  const h=max.slice(),frames=[h.slice()],events=[],damageBySide=[[],[]];
@@ -264,8 +261,7 @@ function weightedFight(aValue,bValue,aHP,bHP,r){
   const ownTurns=turns.map((x,i)=>x===side?i:-1).filter(i=>i>=0),target=max[1-side];
   const budget=side===winner?target:Math.min(target-1,Math.round(target*(.12+r()*.86)));
   const rolls=ownTurns.map((i,k)=>{const z=r(),kind=z<.1?'miss':z<.15?'crit':z<.35?'mini-crit':'';return {kind,weight:kind==='miss'?0:(.15+r())*(kind==='crit'?3:kind==='mini-crit'?1.33:1)};});
-  // A lethal final attack must be nonzero. Ensure a positive weight on the
-  // last turn if all rolls miss (or for the chosen winner).
+
   const last=rolls.length-1;if(side===winner||!rolls.some(x=>x.weight>0)){if(!rolls[last].weight)rolls[last]={kind:'',weight:.5+r()};}
   let remaining=budget,weights=rolls.reduce((s,x)=>s+x.weight,0);
   for(let k=0;k<rolls.length;k++){const x=rolls[k];let d=k===last?remaining:x.weight?Math.floor(remaining*x.weight/weights):0;if(side===winner&&k<last)d=Math.min(d,Math.max(0,remaining-1));remaining-=d;weights-=x.weight;damageBySide[side].push({side,damage:d,kind:d?x.kind==='miss'?'':x.kind:'miss'});}
@@ -402,7 +398,7 @@ function finishChampionLoss() {
   addChampionLog(`☠ DEFEAT! ${Champion.botName} claimed your ${money(Champion.totalPlayerWager)} ⛃ wager.`,'miss');
   $('champion-result-title').textContent='☠ DEFEAT'; $('champion-result-title').classList.add('loss');
   $('champion-result-message').textContent=`${Champion.botName} secured the victory. Better luck next duel.`;
-  $('champion-result-winnings').replaceChildren(createElement('div','champion-winning-entry',`You lost ${money(Champion.totalPlayerWager)} ⛃ in virtual coins and items.`));
+  $('champion-result-winnings').replaceChildren(createElement('div','champion-winning-entry',`You lost ${money(Champion.totalPlayerWager)} ⛃ in coins and items.`));
   $('champion-result').hidden=false;
 }
 function resetChampion() {
@@ -416,7 +412,6 @@ function resetChampion() {
 
 
 
-// Guest-only survival arena. Account games remain blocked by economy-core.
 const Survival={emoji:"🏆",active:false, fighting:false, name:'YOU', human:true, pool:[], deadline:0, arrival:0, windowEnd:0, tick:null};
 const survivalSigned=()=>!!window.TF2GRAND_ACCOUNT?.getSession();
 const poolValue=items=>fromCents(items.reduce((n,i)=>n+cents(i.price),0));
@@ -477,7 +472,6 @@ startChampionBattle=function(){
  if(typeof CaseBattle!=='undefined'&&CaseBattle.running)return siteAlert('Finish Case Battle first.');
  const items=Champion.selectedItems.map(championItem).filter(availableChampionItem); if(!items.length||poolValue(items)<=0)return siteAlert('Select unlocked items.');
  const ids=new Set(items.map(i=>i.uid));
- // An interrupted guest run forfeits the stake rather than allowing reload refunds.
  localStorage.setItem(CHAMPION_ESCROW_KEY,JSON.stringify({status:'survival',items,coins:0}));
  inventory=inventory.filter(i=>!ids.has(i.uid)); Champion.selectedItems=[]; Champion.coinWager=0;
  Object.assign(Survival,{active:true,fighting:false,name:'YOU',emoji:'🏆',human:true,pool:items,deadline:Date.now()+180000}); Champion.battleRunning=true;
