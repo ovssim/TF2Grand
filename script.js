@@ -842,23 +842,24 @@ async function coinflipItem(uidOrIndex) {
   await new Promise(resolve=>setTimeout(resolve,reduced?35:230));
   const live=inventory.filter(item=>selectedSet.has(item.uid));
   const valid=live.length===selectedSet.size && !live.some(item=>item.favorite || isPureItem(item));
+  const feePlan=window.TF2GRAND_ITEM_FEE.plan(opponent.items.concat(stake).map(i=>cents(i.price))),withheld=new Set(feePlan.indices),rewardItems=opponent.items.filter((_,i)=>!withheld.has(i)),ownWithheld=new Set(stake.filter((_,i)=>withheld.has(opponent.items.length+i)).map(i=>i.uid));
   if (valid) {
-    if (win) opponent.items.forEach(item=>inventory.push(normalizedItem(item)));
+    if (win) {inventory=inventory.filter(i=>!ownWithheld.has(i.uid));rewardItems.forEach(item=>inventory.push(normalizedItem(item)));}
     else inventory=inventory.filter(item=>!selectedSet.has(item.uid));
     if (win && opponent.coins>0) coins=fromCents(cents(coins)+cents(opponent.coins));
   }
   isFlipping=false; activeCoinflipUids.clear(); Coinflip.selectedUids=[]; Coinflip.matchKey='';
   if(valid)awardSpendXP(fromCents(stake.reduce((sum,item)=>sum+cents(item.price),0)),'coinflip');
-  if(valid&&win)recordWin('Coinflip',{prizeItems:opponent.items,prizeCoins:opponent.coins,totalValue:opponent.total});
-  if(valid&&!win)window.TF2BotLedger?.payout(Coinflip.botName,opponent.total+stake.reduce((n,item)=>n+Number(item.price||0),0));
+  if(valid&&win)recordWin('Coinflip',{prizeItems:rewardItems,prizeCoins:opponent.coins,totalValue:Math.max(0,opponent.total-feePlan.fee/100)});
+  if(valid&&!win)window.TF2BotLedger?.payout(Coinflip.botName,opponent.total+stake.reduce((n,item)=>n+Number(item.price||0),0)-feePlan.fee/100);
   if(!valid)window.TF2BotLedger?.payout(Coinflip.botName,opponent.total);
   Coinflip.botName=getRandomAquaticBot(Coinflip.botName).name;
   refreshEconomy();
   if ($('coinflip-status')) $('coinflip-status').textContent=valid ? (win?'★ HEADS — VICTORY!':'✕ TAILS — DEFEAT') : 'COINFLIP CANCELED';
   if (!valid) return siteAlert('The wager changed during the flip. No items were awarded or removed.');
-  const rewardSummary=opponent.items.length ? opponent.items.map(item=>item.name).join(', ') : 'no items';
+  const rewardSummary=rewardItems.length ? rewardItems.map(item=>item.name).join(', ') : 'no items';
   siteAlert(win
-    ? `HEADS — YOU WIN!\nYour ${stake.length} wagered item(s) were kept.\nYou received: ${rewardSummary}${opponent.coins>0?` plus ⛃ ${money(opponent.coins)} coins`:''}.\nTotal extra prize: ⛃ ${money(opponent.total)}.`
+    ? `HEADS — YOU WIN!\nYour ${stake.length-ownWithheld.size} wagered item(s) were kept. Item fee: ⛃ ${money(feePlan.fee/100)}.\nYou received: ${rewardSummary}${opponent.coins>0?` plus ⛃ ${money(opponent.coins)} coins`:''}.\nNet extra value: ⛃ ${money(opponent.total-feePlan.fee/100)}.`
     : `TAILS — YOU LOSE!\nYou lost ${stake.length} wagered item(s) worth ⛃ ${money(stake.reduce((n,item)=>n+item.price,0))}.`, 'COINFLIP RESULT');
 }
 

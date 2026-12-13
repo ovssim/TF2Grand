@@ -593,7 +593,7 @@
   }
 
   async function refreshWallet(showStatus = false) {
-    if (state.walletLoading) return state.wallet;
+    if (state.walletLoading || (window.TF2GRAND_REVEAL_UNTIL||0)>Date.now()) return state.wallet;
     state.walletLoading = true;
     renderServerUI();
     try {
@@ -691,6 +691,7 @@
       createEl('span', '', 'COMBINED POT'),
       createEl('strong', '', '⛃ ' + moneyFromCents(match.totalWagerCents || 0))
     );
+    if(match.status==='completed')footer.append(createEl('span','','ITEM FEE · ⛃ '+moneyFromCents(match.feeAmountCents||0)),createEl('strong','','NET · ⛃ '+moneyFromCents(match.payoutAmountCents??match.totalWagerCents??0)));
     panel.appendChild(footer);
   }
 
@@ -958,7 +959,7 @@
     setStatus('The server is resolving your match against ' + state.botName + '…');
     try {
       if (!state.botQuoteId || !state.botRewardPreview) throw new Error('Wait for the server to display the bot reward pool before flipping.');
-      const response = await api('/api/tf2grand/coinflip/bot/play', 'POST', {
+      window.TF2GRAND_REVEAL_UNTIL=Date.now()+10000;const response = await api('/api/tf2grand/coinflip/bot/play', 'POST', {
         itemIds: ids,
         choice: state.choice,
         botName: state.botName,
@@ -972,6 +973,7 @@
         ? response.playerWon
         : Boolean(session && match.winner === session.record.id);
       await animateCoin(result);
+      window.TF2GRAND_REVEAL_UNTIL=0;
       const rivalName = response.botName || match.botName || state.botName;
       state.botName = rivalName;
       updateRivalAppearance(rivalName);
@@ -996,7 +998,7 @@
       state.selectedIds.clear();
       state.preview = null;
       await refreshWallet(false);
-      setStatus(String(result || '').toUpperCase() + ' — ' + (playerWon ? 'VICTORY!' : 'DEFEAT.'), playerWon ? 'success' : 'info');
+      setStatus(String(result || '').toUpperCase() + ' — ' + (playerWon ? 'VICTORY! · Item fee ⛃ '+moneyFromCents(match.feeAmountCents||response.feeAmountCents||0) : 'DEFEAT.'), playerWon ? 'success' : 'info');
     } catch (error) {
       // A failed bot/play request is transactionally rolled back by PocketBase.
       // Keep the exact quote and its rendered reward pool available for retry.
@@ -1004,6 +1006,7 @@
       // quote and make it appear that Flip merely refreshed the reward pool.
       setStatus(error.message, 'error');
     } finally {
+      window.TF2GRAND_REVEAL_UNTIL=0;
       state.busy = false;
       renderServerUI();
     }

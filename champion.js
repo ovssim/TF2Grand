@@ -240,10 +240,44 @@ function renderChampionBattleStake(side,items,coinTotal){
   if(count)count.textContent=`${items.length} ITEMS${coinTotal>0?' + COINS':''}`;
 }
 
+// Select the winner exactly once, proportional to wager value. Health and
+// damage are a presentation of that result, not a second random contest.
+function weightedFight(aValue,bValue,aHP,bHP,r){
+ if(!(aValue>0&&bValue>0&&Number.isFinite(aValue+bValue)))throw new Error('Invalid Champion wager');
+ const winner=r()<aValue/(aValue+bValue)?0:1, max=[aHP,bHP];
+ // Prefer natural fights with original attack distributions. Reject only
+ // animation candidates, never the outcome. Bounded for extreme HP ratios.
+ for(let attempt=0;attempt<48;attempt++){
+  const h=max.slice(),frames=[h.slice()],events=[];let side=r()<.5?0:1;
+  for(let n=0;n<32&&h[0]>0&&h[1]>0;n++){
+   const roll=r(),kind=roll<.1?'miss':roll<.15?'crit':roll<.35?'mini-crit':'',damage=kind==='miss'?0:Math.floor((1+Math.floor(r()*60))*(kind==='crit'?3:kind==='mini-crit'?1.33:1));
+   h[1-side]=Math.max(0,h[1-side]-damage);events.push({side,damage,kind});frames.push(h.slice());side=1-side;
+  }
+  if(h[winner]>0&&h[1-winner]===0)return {winner,events,frames,max};
+ }
+ // Rare fallback: create varied alternating damage budgets and a final
+ // lethal hit. The survivor can finish at low or high health; no fixed 1 HP.
+ const first=r()<.5?0:1, count=6+Math.floor(r()*8), turns=[];
+ for(let n=0;n<count;n++)turns.push((first+n)%2);if(turns[turns.length-1]!==winner)turns.push(winner);
+ const h=max.slice(),frames=[h.slice()],events=[],damageBySide=[[],[]];
+ for(let side=0;side<2;side++){
+  const ownTurns=turns.map((x,i)=>x===side?i:-1).filter(i=>i>=0),target=max[1-side];
+  const budget=side===winner?target:Math.min(target-1,Math.round(target*(.12+r()*.86)));
+  const rolls=ownTurns.map((i,k)=>{const z=r(),kind=z<.1?'miss':z<.15?'crit':z<.35?'mini-crit':'';return {kind,weight:kind==='miss'?0:(.15+r())*(kind==='crit'?3:kind==='mini-crit'?1.33:1)};});
+  // A lethal final attack must be nonzero. Ensure a positive weight on the
+  // last turn if all rolls miss (or for the chosen winner).
+  const last=rolls.length-1;if(side===winner||!rolls.some(x=>x.weight>0)){if(!rolls[last].weight)rolls[last]={kind:'',weight:.5+r()};}
+  let remaining=budget,weights=rolls.reduce((s,x)=>s+x.weight,0);
+  for(let k=0;k<rolls.length;k++){const x=rolls[k];let d=k===last?remaining:x.weight?Math.floor(remaining*x.weight/weights):0;if(side===winner&&k<last)d=Math.min(d,Math.max(0,remaining-1));remaining-=d;weights-=x.weight;damageBySide[side].push({side,damage:d,kind:d?x.kind==='miss'?'':x.kind:'miss'});}
+ }
+ for(const side of turns){const e=damageBySide[side].shift();h[1-side]=Math.max(0,h[1-side]-e.damage);events.push(e);frames.push(h.slice());}
+ return {winner,events,frames,max};
+}
+
 function beginChampionBattle() {
   Champion.battleRunning = true;
   Champion.playerHP=Champion.playerMax||CHAMPION_MAX_HP; Champion.botHP=Champion.botMax||CHAMPION_MAX_HP;
-  Champion.turn=Math.random()<.5?'player':'bot'; Champion.round=1;
+  Champion.fightPlan=weightedFight(Champion.totalPlayerWager,Champion.totalBotWager,Champion.playerHP,Champion.botHP,Math.random); Champion.fightIndex=0; Champion.turn=Champion.fightPlan.events[0].side===0?'player':'bot'; Champion.round=1;
   $('champion-menu').hidden = true; $('champion-battle').hidden = false; $('champion-result').hidden = true;
   $('champion-battle-player-stake').textContent = `${money(Champion.totalPlayerWager)} ⛃`;
   $('champion-battle-bot-stake').textContent = `${money(Champion.totalBotWager)} ⛃`;
@@ -253,6 +287,7 @@ function beginChampionBattle() {
   renderChampionBattleStake('bot',Champion.botItems,Champion.botCoins);
   clearChampionBattleLog(); updateChampionHP(); updateChampionStatus();
   addChampionLog('⚔️ The battle begins!');
+  addChampionLog(`Win chances: ${Survival.name} ${(100*Champion.totalPlayerWager/(Champion.totalPlayerWager+Champion.totalBotWager)).toFixed(2)}% · ${Champion.botName} ${(100*Champion.totalBotWager/(Champion.totalPlayerWager+Champion.totalBotWager)).toFixed(2)}%`);
   addChampionLog(`Your wager: ${money(Champion.totalPlayerWager)} ⛃ · ${Champion.botName} wager: ${money(Champion.totalBotWager)} ⛃`);
   Champion.battleTimer = setTimeout(championTurn,850);
 }
@@ -266,15 +301,10 @@ function championAttack(attacker) {
   const weapon = randomArrayItem(CHAMPION_WEAPONS);
   const attackerName = attacker==='player' ? `${Survival.emoji} ${Survival.name}`:`${Champion.rivalEmoji||"🐟"} ${Champion.botName}`;
   const defenderName = attacker==='player' ? Champion.botName:Survival.name;
-  const roll = Math.random();
-  if (roll < CHAMPION_MISS_CHANCE) {
-    addChampionLog(`${attackerName} tries ${weapon}, but ${randomArrayItem(CHAMPION_MISS_PHRASES)}`,'miss');
-    return finishTurn(attacker);
-  }
-  const crit = roll<CHAMPION_MISS_CHANCE+CHAMPION_CRIT_CHANCE;
-  const mini = !crit && roll<CHAMPION_MISS_CHANCE+CHAMPION_CRIT_CHANCE+CHAMPION_MINI_CRIT_CHANCE;
-  const baseDamage = randomInteger(1,60);
-  const damage = Math.floor(baseDamage*(crit?CHAMPION_CRIT_MULTIPLIER:mini?CHAMPION_MINI_CRIT_MULTIPLIER:1));
+  const event=Champion.fightPlan.events[Champion.fightIndex++];
+  if(!event)throw new Error('Champion animation exhausted');
+  const damage=event.damage,crit=event.kind==='crit',mini=event.kind==='mini-crit';
+  if(event.kind==='miss'){addChampionLog(`${attackerName} tries ${weapon}, but ${randomArrayItem(CHAMPION_MISS_PHRASES)}`,'miss');return finishTurn(attacker);}
   if (attacker==='player') Champion.botHP = Math.max(0,Champion.botHP-damage);
   else Champion.playerHP = Math.max(0,Champion.playerHP-damage);
   updateChampionHP();
@@ -427,7 +457,7 @@ function survivalTick(){
  survivalDisplay(); if(Survival.fighting)return;
  const now=Date.now(); if(now>=Survival.deadline)return survivalFinish();
  if(now>=Survival.arrival){Survival.arrival=Infinity;const bot=survivalBot();if(bot){
-  Survival.fighting=true; const rival=getRandomAquaticBot(Survival.name); Champion.botName=rival.name; Champion.rivalEmoji=rival.emoji||"🐟"; Champion.rivalHuman=false; Champion.botItems=bot.items; Champion.botCoins=0; Champion.totalBotWager=bot.total;
+  const rivals=AQUATIC_BOTS.filter(x=>x.name!==Survival.name&&(window.TF2BotLedger?.worth(x.name)??Infinity)>=bot.total);if(!rivals.length)return;const rival=randomArrayItem(rivals);window.TF2BotLedger?.wager(rival.name,bot.total);Survival.fighting=true; Champion.botName=rival.name; Champion.rivalEmoji=rival.emoji||"🐟"; Champion.rivalHuman=false; Champion.botItems=bot.items; Champion.botCoins=0; Champion.totalBotWager=bot.total;
   const a=poolValue(Survival.pool),b=bot.total; Champion.playerMax=a>b?Math.round(100*(1+.1*a/b)):100; Champion.botMax=b>a?Math.round(100*(1+.1*b/a)):100;
   beginChampionBattle(); survivalDisplay(); return;
  }}
@@ -465,10 +495,12 @@ finishChampionBattle=function(){
 };
 function survivalFinish(){
  if(!Survival.active)return; Survival.active=false; clearInterval(Survival.tick); Champion.battleRunning=false;
- if(Survival.human){inventory.push(...Survival.pool); refreshEconomy(); recordWin('Champion',{prizeItems:Survival.pool,prizeCoins:0,totalValue:poolValue(Survival.pool)});}
+ const fee=window.TF2GRAND_ITEM_FEE.plan(Survival.pool.map(i=>cents(i.price))), withheld=new Set(fee.indices), awarded=Survival.pool.filter((_,i)=>!withheld.has(i));
+ if(Survival.human){inventory.push(...awarded); refreshEconomy(); recordWin('Champion',{prizeItems:awarded,prizeCoins:0,totalValue:poolValue(awarded)});}
+ if(!Survival.human)window.TF2BotLedger?.payout(Survival.name,fee.net/100);
  localStorage.removeItem(CHAMPION_ESCROW_KEY);
  $('champion-result-title').textContent=Survival.human?'VICTORY':'BOT VICTORY';
- $('champion-result-message').textContent=`${Survival.name} survived three minutes and claimed ⛃ ${money(poolValue(Survival.pool))} in items.`;
+ $('champion-result-message').textContent=`${Survival.name} survived three minutes and claimed ⛃ ${money(fee.net/100)} in items (fee: ⛃ ${money(fee.fee/100)}).`;
  $('champion-result-winnings').replaceChildren(); $('champion-result').hidden=false;
 }
 window.addEventListener('tf2grand:accountchange',()=>{if(Survival.active&&survivalSigned()){clearInterval(Survival.tick);clearTimeout(Champion.battleTimer);Survival.active=false;localStorage.removeItem(CHAMPION_ESCROW_KEY);resetChampion();}});
