@@ -1,8 +1,22 @@
 'use strict';
 (() => {
+ let main, observer;
+ function homeRoute() { return !location.hash || location.hash === '#top'; }
+ function syncVisibility(board) {
+   const visible = homeRoute();
+   board.hidden = !visible;
+   if (visible) board.style.removeProperty('display');
+   else board.style.setProperty('display', 'none', 'important');
+ }
  function mountBillboard() {
-  const home = document.querySelector('.grand-home');
-  if (!home || home.querySelector('.grand-billboard')) return;
+  main = document.querySelector('main#top');
+  if (!main) return;
+  const existing = main.querySelector('.grand-billboard');
+  if (existing) {
+    if (existing.parentElement !== main) place(existing);
+    syncVisibility(existing);
+    return;
+  }
 
   const source = window.TF2GRAND_BILLBOARD && typeof window.TF2GRAND_BILLBOARD === 'object'
     ? window.TF2GRAND_BILLBOARD
@@ -53,15 +67,34 @@
 
   billboard.append(icon, content, stamp);
 
-  const balance = home.querySelector('.grand-dashboard-balance');
-  const header = home.querySelector('.home-header');
-  if (balance) balance.before(billboard);
-  else if (header) header.after(billboard);
-  else home.prepend(billboard);
+  place(billboard);
+  syncVisibility(billboard);
  }
- // Deferred scripts can execute before the dashboard creates its Home section.
- mountBillboard();
- if (document.readyState !== "complete") {
-   document.addEventListener("DOMContentLoaded", mountBillboard, { once: true });
+ function place(board) {
+   const home = main.querySelector(':scope > .grand-home');
+   const intro = main.querySelector(':scope > .intro-grid');
+   const anchor = home || main.querySelector(':scope > .feature-section');
+   if (anchor) anchor.before(board);
+   else if (intro) intro.after(board);
+   else main.append(board);
  }
+ function start() {
+   mountBillboard();
+   if (main && !observer) {
+     // Observe only direct children: no inventory or wallet redraw polling.
+     observer = new MutationObserver(() => {
+       if (!main.querySelector(':scope > .grand-billboard')) mountBillboard();
+     });
+     observer.observe(main, {childList: true});
+   }
+ }
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
+ else start();
+ window.addEventListener('hashchange', mountBillboard);
+ window.addEventListener('tf2grand:accountchange', mountBillboard);
+ window.TF2GRAND_BILLBOARD_STATUS = () => {
+   const board = document.querySelector('main#top > .grand-billboard');
+   return {version:'5g-bulletin-r2', configured:!!window.TF2GRAND_BILLBOARD, mounted:!!board,
+     home:homeRoute(), visible:!!board && board.getClientRects().length > 0};
+ };
 })();
