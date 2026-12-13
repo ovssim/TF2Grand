@@ -1,7 +1,3 @@
-/* TF2GRAND Player Trading UI
- * Requires pocketbase-config.js, account.js and the TF2GRAND trading hooks.
- * All ownership checks, reservations and item transfers are server-authoritative.
- */
 (function () {
   'use strict';
 
@@ -63,7 +59,7 @@
   }
   async function api(path, method, body) {
     var current = session();
-    if (!current || !current.token) throw new Error('Sign in to your TF2GRAND account to use player trading.');
+    if (!current || !current.token) throw new Error('Sign in to your account to use player trading.');
     var headers = { Accept: 'application/json', Authorization: current.token };
     var options = { method: method || 'GET', headers: headers, cache: 'no-store' };
     if (body !== undefined) {
@@ -72,7 +68,7 @@
     }
     var response;
     try { response = await fetch(API_ROOT + path, options); }
-    catch (_) { throw new Error('Cannot reach PocketBase. Check that the backend is running and the configured address is correct.'); }
+    catch (_) { throw new Error('Error.'); }
     var payload = null;
     try { payload = await response.json(); } catch (_) {}
     if (!response.ok) {
@@ -172,11 +168,11 @@
     root.replaceChildren();
     var items = availableItems();
     if (!state.wallet) {
-      root.appendChild(el('div', 'trade-empty', 'Sign in to a PocketBase account to load its backpack.'));
+      root.appendChild(el('div', 'trade-empty', 'Sign in to a account to load its backpack.'));
       updateCreateSummary(); return;
     }
     if (!Array.isArray(state.wallet.inventory) || state.wallet.inventory.length === 0) {
-      root.appendChild(el('div', 'trade-empty', 'This PocketBase account has no imported backpack items yet. Your older browser save is separate until it is imported.'));
+      root.appendChild(el('div', 'trade-empty', 'This account has no imported backpack items yet. Your older profile save is separate until it is imported.'));
       updateCreateSummary(); return;
     }
     if (!items.length) {
@@ -237,7 +233,7 @@
       card.appendChild(itemSummaryList(offered));
       card.appendChild(el('div', 'trade-offer-total', 'Offered value: ⛃ ' + moneyCents(displayedTotal)));
       if (trade.status === 'completed') {
-        card.appendChild(el('div', 'trade-completed-note', 'Both players exchanged their items successfully.'));
+        card.appendChild(el('div', 'trade-completed-note', 'Both players traded their items successfully.'));
       }
       var actions = el('div', 'trade-offer-actions');
       if (trade.status === 'pending' && incoming) {
@@ -311,17 +307,17 @@
       state.selectedCreate = {};
       state.selectedAccept = {};
       renderCreateInventory(); renderTradeList(); renderDetail();
-      setStatus('Sign in to your TF2GRAND account to use player trading.', 'warning');
+      setStatus('Sign in to your account to use player trading.', 'warning');
       return;
     }
     if (state.busy) return;
-    setStatus('Loading your PocketBase backpack…', 'info');
+    setStatus('Loading your backpack…', 'info');
     try {
       state.wallet = await api('/api/tf2grand/wallet');
     } catch (error) {
       state.wallet = null;
       renderCreateInventory();
-      setStatus('PocketBase wallet request failed: ' + (error.message || 'Unknown error') +
+      setStatus('Balance request failed: ' + (error.message || 'Unknown error') +
         (error.status ? ' (HTTP ' + error.status + ')' : ''), 'error');
       return;
     }
@@ -333,7 +329,7 @@
     } catch (error) {
       state.trades = [];
       renderCreateInventory(); renderTradeList(); renderDetail();
-      setStatus('PocketBase trading request failed: ' + (error.message || 'Unknown error') +
+      setStatus('Trading request failed: ' + (error.message || 'Unknown error') +
         (error.status ? ' (HTTP ' + error.status + ')' : ''), 'error');
       return;
     }
@@ -346,9 +342,9 @@
 
     var inventoryCount = state.wallet && Array.isArray(state.wallet.inventory) ? state.wallet.inventory.length : 0;
     if (inventoryCount === 0) {
-      setStatus('Connected to PocketBase, but this account has no imported items yet. Import the browser save before trying to trade.', 'warning');
+      setStatus('This account has no imported items yet. Import the profile save before trying to trade.', 'warning');
     } else {
-      setStatus('Trading connected. Loaded ' + inventoryCount + ' PocketBase items and ' + state.trades.length + ' trade offers.', 'success');
+      setStatus('Trading connected. Loaded ' + inventoryCount + ' items and ' + state.trades.length + ' trade offers.', 'success');
     }
   }
   async function createTrade() {
