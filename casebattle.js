@@ -53,9 +53,9 @@ function cbAddCases(id, quantity){
   const item=cbCaseById(id);
   if(!item)return;
   const n=Number(quantity);
-  if(!Number.isSafeInteger(n)||n<1||n>100)return siteAlert('Enter a whole number from 1 to 100 cases per add. You can add the same case more than once.');
+  if(!Number.isSafeInteger(n)||n<1||n>100)return siteAlert('Enter a WHOLE number from 1 to 100 cases per add. You can add the same case more than once.');
 
-  if(CaseBattle.queue.length+n>600)return siteAlert('A single browser-local case battle supports up to 600 rounds. Reduce your selection to continue.');
+  if(CaseBattle.queue.length+n>600)return siteAlert('A single profile case battle supports up to 600 rounds. Reduce your selection to continue.');
   for(let i=0;i<n;i++)CaseBattle.queue.push(id);
   cbSaveDraft();cbRenderQueue();
 }
@@ -81,7 +81,7 @@ function cbRenderCatalog(){
 function cbRenderQueue(){
   const box=$('cb-queue');if(!box)return;
   const frag=document.createDocumentFragment();
-  if(!CaseBattle.queue.length)frag.appendChild(createElement('div','empty-small','No rounds selected. Add any case above.'));
+  if(!CaseBattle.queue.length)frag.appendChild(createElement('div','empty-small','No cases selected. Add any case above.'));
   CaseBattle.queue.forEach((id,i)=>{
     const gameCase=cbCaseById(id);
     if(!gameCase)return;
@@ -250,7 +250,7 @@ function cbCalculateResult(){
     `SHARED: ${players.length} participants each receive ${cbMoney(payout)} from ${cbMoney(pool)} in unboxed value. ${winLabel}${isTie?' (tie-break draw)':''}.`:
     teamSize>1&&shared?
       `${winLabel}${isTie?' (tie-break draw)':''}. SHARED: the winning team divides the ${cbMoney(pool)} pool between ${teamSize} teammates.`:
-      `${winLabel}${isTie?' (tie-break draw)':''}. ${userWon?'You receive the full unboxed value.':'Your entry fee is lost.'}`;
+      `${winLabel}${isTie?' (tie-break draw)':''}. ${userWon?'You receive the full unboxed value.':'Your entry cost is lost.'}`;
   return {userWon,payoutCents:payout,description,tie:isTie};
 }
 function cbSettle(result){
@@ -296,8 +296,8 @@ async function cbStart(){
   if(!lineup.length||lineup.length!==CaseBattle.queue.length)return siteAlert('Choose one or more valid cases before starting.');
   const cost=cbCostCents();
   if(!Number.isSafeInteger(cost)||cost<=0)return siteAlert('Choose a lineup that has a positive total entry price.');
-  if(cost>cbBalance())return siteAlert(`Insufficient virtual coins. Battle costs ${cbMoney(cost)}; wallet contains ${money(cbBalance()/100)}.`);
-  if(session&&lineup.length>100)return siteAlert("Account Case Battles support up to 100 rounds per request.");
+  if(cost>cbBalance())return siteAlert(`Insufficient coins. Battle costs ${cbMoney(cost)}; balance has ${money(cbBalance()/100)}.`);
+  if(session&&lineup.length>100)return siteAlert("Online Case Battles support up to 100 rounds per request.");
   if(session)return cbLobbyRequest('create',{queue:[...CaseBattle.queue],mode:CaseBattle.mode,bots:CaseBattle.bots,shared:CaseBattle.shared,cursed:CaseBattle.cursed});
   if(lineup.length>50){
     const confirmed=await siteConfirm(`This battle contains ${lineup.length} rounds. All participants will spin once per round. Continue for ${cbMoney(cost)}?`,'LONG CASE BATTLE');
@@ -313,7 +313,7 @@ async function cbStart(){
     $('cb-start').disabled=true;
     try{const r=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/casebattle',{method:'POST',token:session.token,body:cbPending.body});if(cbSession()?.token!==session.token)throw Error('Account changed; check wallet history.');cbPending=null;cbReceipt=r.battle;
     if(!cbReceipt||!Array.isArray(cbReceipt.rounds))throw Error('Battle receipt missing');
-    // A network retry may return the original configuration. Display the actual paid battle.
+
     Object.assign(CaseBattle,{queue:cbReceipt.queue,mode:cbReceipt.mode,bots:cbReceipt.bots,shared:cbReceipt.shared,cursed:cbReceipt.cursed,lineup:cbReceipt.queue.map(cbCaseById),entryCostCents:cbReceipt.cost});CaseBattle.participants=cbPickParticipants();window.TF2GRAND_ECONOMY?.refresh();
     }catch(e){if(e.status&&e.status<500)cbPending=null;CaseBattle.running=false;cbReceipt=null;cbRenderQueue();return siteAlert(e.message+' — if a wager was processed, its settlement is in your wallet history. Retry to recover the receipt.');}
   }else{
@@ -337,7 +337,7 @@ async function cbStart(){
     localStorage.removeItem(CASEBATTLE_ESCROW_KEY);}
     cbReceipt=null;CaseBattle.running=false;CaseBattle.settled=true;
     $('cb-result').hidden=false;$('cb-result-heading').textContent='BATTLE CANCELLED';
-    $('cb-result-description').textContent=session?'Animation interrupted. The account battle was settled on the server; check your wallet history.':'A case could not be opened. Your entry was refunded. No XP was awarded.';
+    $('cb-result-description').textContent=session?'Animation interrupted. The battle was settled on the server; check your balance history.':'A case could not be opened. Your entry was refunded. No XP was awarded.';
     $('cb-result-breakdown').replaceChildren();$('cb-running-note').hidden=true;
     cbRenderQueue();
   }
@@ -353,12 +353,12 @@ function cbReplay(){
   const last=CaseBattle.lastConfig;
   if(!last||!Array.isArray(last.queue)||!last.queue.length)return siteAlert('Play a Case Battle once to enable replay.');
   CaseBattle.queue=last.queue.filter(id=>Boolean(cbCaseById(id))).slice(0,600);
-  if(CaseBattle.queue.length!==last.queue.length)return siteAlert('One or more cases from your last battle are no longer in the case library.');
+  if(CaseBattle.queue.length!==last.queue.length)return siteAlert('One or more cases from your last battle are no longer in the case catalog.');
   CaseBattle.mode=last.mode;CaseBattle.bots=last.bots;CaseBattle.shared=last.shared;CaseBattle.cursed=last.cursed;CaseBattle.fast=last.fast;
   $('cb-mode').value=CaseBattle.mode;$('cb-bots').value=String(CaseBattle.bots);
   $('cb-shared').checked=CaseBattle.shared;$('cb-cursed').checked=CaseBattle.cursed;$('cb-fast').checked=CaseBattle.fast;
   cbAgain();cbUpdateOptions();
-  if(cbCostCents()>cbBalance())return siteAlert('You need more virtual coins to repeat this battle. Your lineup has been restored for later.');
+  if(cbCostCents()>cbBalance())return siteAlert('You need more coins to repeat this battle. Your lineup has been restored for later.');
   cbStart();
 }
 function setupCaseBattle(){
@@ -392,7 +392,6 @@ document.addEventListener('DOMContentLoaded',setupCaseBattle);
 window.TF2GRAND_ACCOUNT_CASEBATTLE=true;window.addEventListener('tf2grand:walletchange',()=>{if(!CaseBattle.running)cbRenderQueue();});
 window.addEventListener("tf2grand:accountchange",()=>{if(!CaseBattle.running){cbPending=null;cbRenderQueue();}});
 
-// Shared account lobby: same original arena and reels, actual server participants.
 let cbLobby=null,cbDirectory=[],cbLobbyBusy=false,cbLobbyToken=null,cbLobbyPending=null,cbLobbySeen=null;
 function cbLobbyButton(text,action){const b=createElement('button','theme-btn',text);b.type='button';b.disabled=cbLobbyBusy;b.onclick=action;return b;}
 function cbLobbyRender(){const label=document.querySelector('label[for=cb-bots]');if(label)label.textContent=cbSession()?'OPPONENT SLOTS':'BOT OPPONENTS';for(const opt of $('cb-bots')?.options||[])opt.textContent=opt.value+(cbSession()?' OPEN SLOT':' BOT')+(opt.value==='1'?'':'S');if(!CaseBattle.running&&$('cb-start'))$('cb-start').disabled=['waiting','playing'].includes(cbLobby?.phase)||!CaseBattle.queue.length||cbCostCents()>cbBalance();const root=$('cb-shared-lobbies');if(!root)return;root.hidden=!cbSession();if(root.hidden)return;const list=$('cb-lobby-list');list.replaceChildren();const g=cbLobby;
@@ -403,6 +402,6 @@ function cbLobbyRender(){const label=document.querySelector('label[for=cb-bots]'
 }
 async function cbLobbyRequest(action,extra={}){const s=cbSession();if(!s||cbLobbyBusy)return;cbLobbyBusy=true;const token=s.token;try{let body={action,...extra,...(action==='status'&&cbLobbySeen?{seenId:cbLobbySeen}:{})};if(action!=='status'){if(cbLobbyPending&&cbLobbyPending.token===token&&cbLobbyPending.body.action===action&&JSON.stringify(cbLobbyPending.extra)===JSON.stringify(extra))body=cbLobbyPending.body;else{body.requestId=makeItemId();cbLobbyPending={token,body,extra};}}const r=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/case-lobbies',{method:'POST',token,body});if(cbSession()?.token!==token)return;const old=cbLobby;cbLobby=r.battle;cbDirectory=r.lobbies||[];if(action!=='status')cbLobbyPending=null;if(!(CaseBattle.running&&cbLobby?.phase==='done')&&(action!=='status'||old?.phase!==cbLobby?.phase||old?.id!==cbLobby?.id))window.TF2GRAND_ECONOMY?.refresh();if(['playing','done'].includes(cbLobby?.phase)&&cbLobby.id!==cbLobbySeen&&!CaseBattle.running&&$('casebattle-section')?.getClientRects().length&&cbLobby.queue.every(cbCaseById))cbLobbyPlay(cbLobby);}catch(e){if(cbSession()?.token===token){if(action!=='status'){if(e.status&&e.status<500)cbLobbyPending=null;siteAlert(e.message);}else $('cb-lobby-status').textContent=e.message;}}finally{if(cbSession()?.token===token){cbLobbyBusy=false;cbLobbyRender();}}}
 async function cbLobbyPlay(g){const token=cbSession()?.token;if(!token||CaseBattle.running||!g.rounds||g.id===cbLobbySeen)return;const lineup=g.queue.map(cbCaseById);if(lineup.some(x=>!x))return siteAlert('Case catalog not loaded. Refresh and retry.');cbLobbySeen=g.id;cbReceipt=g;Object.assign(CaseBattle,{queue:g.queue.slice(),mode:g.mode,bots:g.bots,shared:g.shared,cursed:g.cursed,lineup,entryCostCents:g.cost,running:true,settled:false,roundsPlayed:0,poolCents:0,payoutCents:0,lastConfig:{queue:g.queue,mode:g.mode,bots:g.bots,shared:g.shared,cursed:g.cursed,fast:CaseBattle.fast}});const group=cbGroupSize();CaseBattle.participants=g.slots.map((x,j)=>({id:'slot-'+j,name:x.name,emoji:x.emoji,team:group===1?'neutral':j<group?'red':'blue',player:x.you,items:[],totalCents:0}));$('cb-setup').hidden=true;$('cb-arena').hidden=false;$('cb-result').hidden=true;$('cb-running-note').hidden=false;$('cb-format-tag').textContent=group===1?`${g.slots.length} PLAYERS · REGULAR`:`${group} vs ${group} · TEAMS`;$('cb-modifier-tags').textContent=[g.shared?'SHARED':'',g.cursed?'CURSED':''].filter(Boolean).join(' + ')||'STANDARD';$('cb-progress-fill').style.width='0%';$('cb-progress-label').textContent=`0 / ${lineup.length} ROUNDS`;$('cb-history').replaceChildren();cbRenderParticipants();cbRenderTeamTotals();try{for(let j=0;j<lineup.length;j++){if(cbSession()?.token!==token)throw Error('Account changed');await cbAnimateRound(lineup[j],j);}if(cbSession()?.token!==token)throw Error('Account changed');let final=g;while(final.phase!=='done'){await new Promise(r=>setTimeout(r,350));if(cbSession()?.token!==token)throw Error('Account changed');const response=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/case-lobbies',{method:'POST',token,body:{action:'status',seenId:g.id}});final=response.battle;if(!final||final.id!==g.id)throw Error('Battle no longer available');}cbSettle(final);}catch(e){cbReceipt=null;CaseBattle.running=false;CaseBattle.settled=true;cbLobbySeen=null;$('cb-running-note').hidden=true;$('cb-arena').hidden=true;$('cb-setup').hidden=false;siteAlert('Battle interrupted; reopen to resume. '+e.message);}finally{cbLobbyRender();}}
-function cbLobbyInit(){const section=$('casebattle-section');if(!section)return;const root=createElement('section','panel');root.id='cb-shared-lobbies';root.hidden=true;root.append(createElement('h3','','ONLINE CASE BATTLE LOBBIES'),createElement('p','','Entry is paid when joining. The battle starts automatically when every slot is filled. The creator may fill open slots with bots.'),cbLobbyButton('REFRESH LOBBIES',()=>cbLobbyRequest('status')));const status=createElement('p','');status.id='cb-lobby-status';const list=createElement('div','');list.id='cb-lobby-list';root.append(status,list);section.append(root);cbLobbyRender();}
+function cbLobbyInit(){const section=$('casebattle-section');if(!section)return;const root=createElement('section','panel');root.id='cb-shared-lobbies';root.hidden=true;root.append(createElement('h3','','ONLINE CASE BATTLES'),createElement('p','','Entry is paid when joining. The battle starts automatically when every slot is filled. The creator may fill open slots with bots.'),cbLobbyButton('REFRESH LOBBIES',()=>cbLobbyRequest('status')));const status=createElement('p','');status.id='cb-lobby-status';const list=createElement('div','');list.id='cb-lobby-list';root.append(status,list);section.append(root);cbLobbyRender();}
 function cbLobbySync(){const t=cbSession()?.token||null;if(t!==cbLobbyToken){cbLobbyToken=t;cbLobby=null;cbDirectory=[];cbLobbyPending=null;cbLobbySeen=null;cbLobbyBusy=false;cbLobbyRender();if(t)cbLobbyRequest('status');}}
 document.addEventListener('DOMContentLoaded',()=>{cbLobbyInit();cbLobbySync();});window.addEventListener('tf2grand:accountchange',cbLobbySync);setInterval(()=>{cbLobbySync();if(cbSession()&&($('casebattle-section')?.getClientRects().length||['waiting','playing'].includes(cbLobby?.phase)))cbLobbyRequest('status');},1800);
