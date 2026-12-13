@@ -1,14 +1,13 @@
-/* Virtual demo wallet and item store. Online passkey is verified only by PocketBase. */
 (()=>{'use strict';
 const session=()=>window.TF2GRAND_ACCOUNT?.getSession(),api=(body,token)=>window.TF2GRAND_ACCOUNT.api('/api/tf2grand/demo-wallet',{method:'POST',token,body});
 let busy=false,opening=false,pending=null,seq=0,shopTicket=null,lastToken=session()?.token||null;
-async function promptKey(action){const value=await sitePrompt('Enter the online demo passkey to '+action+'.','','ONLINE DEMO PASSKEY');const input=$('site-popup-input');if(input)input.value='';return value;}
+async function promptKey(action){const value=await sitePrompt('Enter the passkey to '+action+'.','',' PASSKEY');const input=$('site-popup-input');if(input)input.value='';return value;}
 async function mutate(body){const s=session();if(!s||busy||opening)return false;busy=true;let passkey=null;try{
  passkey=await promptKey(body.action==='buy'?'purchase this item':body.action==='deposit'?'add coins':'remove coins');if(passkey===null||session()?.token!==s.token)return false;
  const key=JSON.stringify(body);if(!pending||pending.token!==s.token||pending.key!==key)pending={token:s.token,key,body:{...body,requestId:makeItemId()}};
  await api({...pending.body,passkey},s.token);if(session()?.token!==s.token)return false;pending=null;await window.TF2GRAND_ECONOMY.refresh();return true;
  }catch(e){if(e.status&&e.status<500)pending=null;if(session()?.token===s.token)siteAlert(e.message);return false;}finally{passkey=null;busy=false;}}
-async function adjust(action){const s=session();if(!s||busy||opening)return;const raw=await sitePrompt(`${action==='deposit'?'Add':'Remove'} virtual demo coins. No real money.`, '20',action.toUpperCase()+' DEMO COINS');if(raw===null||session()?.token!==s.token)return;const amount=cents(Number(raw));if(!Number.isSafeInteger(amount)||amount<1||amount>100000000)return siteAlert('Enter 0.01–1,000,000 virtual coins.');if(await mutate({action,amount}))siteAlert('Virtual wallet updated.');}
+async function adjust(action){const s=session();if(!s||busy||opening)return;const raw=await sitePrompt(`${action==='deposit'?'Add':'Remove'} coins.`, '20',action.toUpperCase()+' COINS');if(raw===null||session()?.token!==s.token)return;const amount=cents(Number(raw));if(!Number.isSafeInteger(amount)||amount<1||amount>100000000)return siteAlert('Enter 0.01–1,000,000 virtual coins.');if(await mutate({action,amount}))siteAlert('Balance updated.');}
 const originalShop=renderTradeShop,originalOpen=adminGiveItem,originalAdd=addCoinsAdmin,originalRemove=removeCoinsAdmin,originalSetShopOpen=setShopOpen;
 setShopOpen=function(open){if(!open){shopTicket=null;seq++;}return originalSetShopOpen(open);};
 renderTradeShop=async function(){const s=session();if(!s)return originalShop();const token=s.token,k=++seq,box=$('admin-give-items');if(!box)return;
