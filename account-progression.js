@@ -1,4 +1,3 @@
-/* Load after blackjack-rewards.js and economy-core.js. */
 (()=>{
 let token=null,busy=false,loaded=false,seq=0;
 const session=()=>window.TF2GRAND_ACCOUNT?.getSession();
