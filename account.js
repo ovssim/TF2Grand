@@ -3,7 +3,7 @@
 
   const COLLECTION = 'players';
   const STORAGE_KEY = 'tf2grand_pb_auth_v1';
-  const API_ROOT = String(window.TF2GRAND_POCKETBASE_URL || 'http://127.0.0.1:8090').replace(/\/+$/, '');
+  const API_ROOT = String(window.TF2GRAND_POCKETBASE_URL || 'https://tf2grand.alwaysdata.net').replace(/\/+$/, '');
   const $ = (id) => document.getElementById(id);
 
   let session = loadSession();
@@ -44,16 +44,16 @@
   }
 
   function saveSession(authData) {
-    if (!session && ((typeof Blackjack !== "undefined" && Blackjack.running)||(typeof CaseBattle!=="undefined"&&CaseBattle.running)||(typeof Upgrader!=="undefined"&&Upgrader.upgrading)||(typeof Champion!=="undefined"&&Champion.battleRunning)||(typeof isSpinning!=="undefined"&&isSpinning)||(typeof isFlipping!=="undefined"&&isFlipping)||window.TF2GRAND_EXTRA_BUSY?.()||window.TF2GRAND_WHEEL_BUSY?.())) throw new Error("Finish your active guest games before signing in.");
+    if (!session && ((typeof Blackjack !== "undefined" && Blackjack.running)||(typeof CaseBattle!=="undefined"&&CaseBattle.running)||(typeof Upgrader!=="undefined"&&Upgrader.upgrading)||(typeof Champion!=="undefined"&&Champion.battleRunning)||(typeof isSpinning!=="undefined"&&isSpinning)||(typeof isFlipping!=="undefined"&&isFlipping)||window.TF2GRAND_EXTRA_BUSY?.()||window.TF2GRAND_WHEEL_BUSY?.())) throw new Error("Finish your active games before signing in.");
     if (!authData || typeof authData.token !== 'string' || !authData.record) {
-      throw new Error('PocketBase returned an incomplete login response.');
+      throw new Error('TF2Grand returned an incomplete login response.');
     }
     session = { token: authData.token, record: safeRecord(authData.record) };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     } catch (_) {
       session = null;
-      throw new Error('Your browser could not save the login session. Check browser storage settings.');
+      throw new Error('Your profile could not save the login session. Check profile storage settings.');
     }
     renderAccountButton();
     window.dispatchEvent(new Event('tf2grand:accountchange'));
@@ -99,7 +99,7 @@
         cache: 'no-store'
       });
     } catch (_) {
-      throw new Error('Cannot reach the TF2GRAND account server. Make sure PocketBase is running and the configured address is correct.');
+      throw new Error('Cannot reach the TF2GRAND account server. Please try again later or contact an admin.');
     }
 
     let payload = null;
@@ -143,7 +143,7 @@
         button.setAttribute('aria-selected', String(active));
       });
     }
-    setStatus(activeTab === 'register' ? 'Create an account with a username and password.' : 'Sign in with your TF2GRAND username and password.', 'info');
+    setStatus(activeTab === 'register' ? 'Create an account with a username and password. Duh.' : 'Sign in with your TF2GRAND username and password.', 'info');
   }
 
   function renderSignedInPanel() {
@@ -158,10 +158,9 @@
       if (name) name.textContent = session.record.username;
       if (role) role.textContent = session.record.role;
       setStatus(
-        session.record.legacyMigrationComplete
-          ? 'Your account is connected. A legacy save has been imported; the games still use browser storage until the shared-economy upgrade is installed. \n To put it simpy, do not use this for now.'
-          : "Your account is connected. You can import this browser\'s previous TF2GRAND save below.",
-        'info'
+        'Welcome back, ' + session.record.username +
+        '! Your account is connected.',
+        'success'
       );
     }
     renderAccountButton();
@@ -186,7 +185,7 @@
 
   async function handleLogin(event) {
     event.preventDefault();
-    if (!session && typeof Blackjack !== 'undefined' && Blackjack.running) return setStatus('Finish your guest Blackjack hand before signing in.', 'error');
+    if (!session && typeof Blackjack !== 'undefined' && Blackjack.running) return setStatus('Finish your Blackjack hand before signing in.', 'error');
     const username = $('grand-login-username').value.trim();
     const password = $('grand-login-password').value;
     const button = loginForm.querySelector('button[type="submit"]');
@@ -219,7 +218,7 @@
       return;
     }
     if (password.length < 8) {
-      setStatus('Use a password with at least 8 characters.', 'error');
+      setStatus('Use a password with at least 8 characters. This is for safety. Keep this password saved somewhere', 'error');
       return;
     }
     if (password !== confirm) {
@@ -230,9 +229,8 @@
     button.disabled = true;
     setStatus('Creating your account…', 'info');
     try {
-      if (!window.TF2GRAND_TRANSFER) throw new Error('Guest transfer script is missing. Refresh the site.');
+      if (!window.TF2GRAND_TRANSFER) throw new Error('Profile transfer script is missing. Refresh the site.');
       window.TF2GRAND_TRANSFER.preview();
-      // Do not send an email field. This matches the username-only Create rule.
       await api('/api/collections/' + COLLECTION + '/records', {
         method: 'POST',
         body: {
@@ -253,7 +251,7 @@
       saveSession(result);
       registerForm.reset();
       renderSignedInPanel();
-      setStatus("Account created. Transferring guest progress…", "info");
+      setStatus("Account created. Transferring profile progress…", "info");
       await window.TF2GRAND_TRANSFER.run();
     } catch (error) {
       setStatus(error.message, 'error');
@@ -275,8 +273,7 @@
       saveSession(result);
       renderSignedInPanel();
     } catch (error) {
-      // Keep the cached token if PocketBase is temporarily offline. Clear only
-      // when the server explicitly rejects the token or the account is banned.
+      
       if (error.status === 401 || error.status === 403) clearSession();
       else if (statusNode) setStatus(error.message, 'error');
     }
@@ -294,11 +291,9 @@
     accountButton.textContent = 'SIGN IN';
     accountButton.addEventListener('click', openModal);
 
-    // Keep the wallet and account control together as the right-hand header group.
-    // The account button is deliberately the final control, at the far right.
     const accountTools = document.createElement('div');
     accountTools.className = 'header-account-tools';
-    accountTools.setAttribute('aria-label', 'Wallet and player account');
+    accountTools.setAttribute('aria-label', 'Balance and player account');
     const nav = header.querySelector('.nav-links');
     if (nav && nav.parentNode === header) {
       nav.insertAdjacentElement('afterend', accountTools);
@@ -319,7 +314,7 @@
         <h2 id="grand-auth-title">PLAYER ACCESS</h2>
         <p class="grand-auth-intro">Use a username and password.</p>
         <div class="grand-auth-warning" role="note">
-          Sign in to use your account wallet, backpack, games, vault and profile across devices. Guest saves remain separate. All currency and rewards are virtual; no cash-out.
+          Sign in to use your account balance, backpack, participate in games, vault and profile across devices. Guest saves remain separate.
         </div>
         <div class="grand-auth-tabs" id="grand-auth-tabs" role="tablist" aria-label="Account access">
           <button type="button" data-account-tab="login" role="tab" aria-selected="true">SIGN IN</button>
@@ -374,12 +369,10 @@
   }
 
   if (!buildUI()) {
-    console.error('TF2GRAND account UI could not initialize: .header-inner or .header-wallet is missing.');
+    console.error('TF2GRAND account UI could not initialize.');
     return;
   }
 
-  // Expose only the authenticated request helper and minimal session access
-  // needed by the one-time legacy-save import module.
   window.TF2GRAND_ACCOUNT = {
     getSession: function () {
       if (!session) return null;
