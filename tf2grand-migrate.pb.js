@@ -41,7 +41,7 @@ routerAdd("POST", "/api/tf2grand/migrate-legacy", function (e) {
     throw new BadRequestError("The legacy backpack must be an array.");
   }
   if (items.length > 2500) {
-    throw new BadRequestError("A maximum of 2,500 legacy backpack items can be imported at once.");
+    throw new BadRequestError("A maximum of 2,500 profile backpack items can be imported at once.");
   }
 
   var normalized = [];
@@ -104,10 +104,10 @@ routerAdd("POST", "/api/tf2grand/migrate-legacy", function (e) {
   e.app.runInTransaction(function (txApp) {
     var player = txApp.findRecordById("players", e.auth.id);
     if (player.getBool("banned")) {
-      throw new ForbiddenError("This TF2GRAND account is banned.");
+      throw new ForbiddenError("This account is banned.");
     }
     if (player.getBool("legacyMigrationComplete")) {
-      throw new BadRequestError("A legacy save has already been imported for this account.");
+      throw new BadRequestError("A profile save has already been imported for this account.");
     }
 
     player.set("coinBalance", coinBalanceCents);
@@ -151,6 +151,6 @@ routerAdd("POST", "/api/tf2grand/migrate-legacy", function (e) {
       key: pureKey,
       refined: pureRefined
     },
-    note: "Imported from browser-local storage. This data is not independently verified."
+    note: "Imported from profile storage. This data is not independently verified."
   });
 }, $apis.requireAuth("players"), $apis.bodyLimit(8388608));
