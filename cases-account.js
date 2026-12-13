@@ -13,5 +13,5 @@ window.TF2GRAND_ACCOUNT_CASES=async function(action,count){const s=session();if(
  try{const result=await api(s,'',body);if(session()?.token!==s.token)return;await econ().refresh();updateCoins();
  for(const item of result.rewards||[]){if(session()?.token!==s.token)return;await spinToItem(item,body.quick,true);if(session()?.token!==s.token)return;const box=$('winner-name');box.className=`winner-active ${qualityClass(item.rarity)}`;box.textContent=`✦ ${item.name}  ·  ⛃ ${money(item.price)}`;}
  if(await claim(s,body))localStorage.removeItem(k);
- }catch(e){if(session()?.token===s.token){if(/Not enough virtual coins|Unknown case|Invalid case request|Invalid catalog/.test(e.message))localStorage.removeItem(k);await siteAlert(e.message);}}finally{isSpinning=false;await econ().refresh();updateCoins();}};
+ }catch(e){if(session()?.token===s.token){if(/Not enough coins|Unknown case|Invalid case request|Invalid catalog/.test(e.message))localStorage.removeItem(k);await siteAlert(e.message);}}finally{isSpinning=false;await econ().refresh();updateCoins();}};
 })();
