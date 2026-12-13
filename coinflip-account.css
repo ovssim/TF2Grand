@@ -1,4 +1,3 @@
-/* TF2GRAND server-backed Coinflip controls */
 .cf-account-controls{margin:16px 0 18px;padding:17px 18px;background:linear-gradient(145deg,#171e27,#11161d);border:1px solid #34424e;border-radius:14px;color:#eef3f6}
 .cf-account-mode-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .cf-account-mode-copy{display:grid;gap:4px}.cf-account-eyebrow{display:block;color:#73d8d6;font-size:9px;font-weight:950;letter-spacing:1.8px}.cf-account-mode-copy strong{font:22px var(--font-display,inherit);letter-spacing:.5px}.cf-account-mode-copy small{color:#8c9ba8;font-size:11px}
@@ -16,7 +15,6 @@
 #coinflip-status[data-server-state="error"]{color:#ff969f}#coinflip-status[data-server-state="success"]{color:#8de2c0}
 @media(max-width:650px){.cf-account-controls{padding:13px}.cf-account-mode-row{align-items:stretch}.cf-account-mode-buttons{width:100%}.cf-account-mode-buttons button{flex:1;padding:10px 7px;font-size:9px}.cf-account-settings{align-items:stretch;gap:12px}.cf-account-bot-picker,.cf-account-bot-picker select{width:100%;max-width:none}.cf-account-choice{width:100%}.cf-account-choice button{flex:1}.cf-account-rules{flex-basis:100%}.cf-challenge-board{padding:12px}.cf-challenge-row{align-items:flex-start;flex-direction:column}.cf-challenge-action{width:100%}}
 
-/* Player challenges: username, wager amount, join range and item cards. */
 .cf-challenge-row{align-items:flex-start;}
 .cf-challenge-row-copy{flex:1 1 auto;gap:9px;min-width:0;}
 .cf-challenge-identity{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
@@ -35,7 +33,6 @@
 .cf-challenge-item-price{color:#9fc9d0;font-size:9px;font-weight:850;}
 .cf-challenge-no-items{color:#82939f;font-size:10px;padding:5px 0;}
 
-/* Restore the original TF2 Kunai emblem on both coin faces; result text stays in the status line. */
 #coinflip-section #coin .kunai-face-label{display:none!important;}
 #coinflip-section #coin .kunai-icon{width:57%;height:68%;display:grid;place-items:center;filter:drop-shadow(0 3px 4px #0008);}
 #coinflip-section #coin .kunai-emblem{display:block;width:100%;height:100%;transform:rotate(-33deg);}
@@ -46,7 +43,6 @@
 }
 
 
-/* Completed player-vs-player match: show both accounts, every wager item and each total. */
 .cf-player-match-details{margin-top:16px;padding:15px;background:linear-gradient(145deg,#18232c,#10171e);border:1px solid #3a5661;border-radius:12px;}
 .cf-player-match-details[hidden]{display:none!important;}
 .cf-player-match-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:13px;padding-bottom:12px;border-bottom:1px solid #2d3d47;}
