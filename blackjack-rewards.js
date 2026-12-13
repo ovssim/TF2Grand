@@ -163,7 +163,6 @@ function getRandomAquaticBot(exclude='') {
   return choices[Math.floor(Math.random()*choices.length)] || AQUATIC_BOTS[0];
 }
 
-/* ---------- Persistent XP and claimable milestones ---------- */
 const REWARD_STORAGE_KEY = 'tf2grand_reward_path_v1';
 const REWARD_XP_PER_COIN = 10;
 function experienceNeeded(level) {
@@ -194,7 +193,7 @@ function awardSpendXP(amount,source='game') {
   RewardTrack.totalSpent=fromCents(cents(RewardTrack.totalSpent)+cents(spent));
   RewardTrack.xp=Math.round((RewardTrack.xp+spent*REWARD_XP_PER_COIN)*10)/10;
   let gained=0;
-  // Maximum level is deliberately bounded for predictable display and saves.
+
   while (RewardTrack.level<500 && RewardTrack.xp+1e-8>=experienceNeeded(RewardTrack.level)) {
     RewardTrack.xp=Math.max(0,Math.round((RewardTrack.xp-experienceNeeded(RewardTrack.level))*10)/10);
     RewardTrack.level++; gained++;
@@ -203,7 +202,7 @@ function awardSpendXP(amount,source='game') {
   accrueRakeback(spent);
   saveRewardTrack(); renderRewardPath();
   if(gained>0 && $('reward-claim-message')) {
-    $('reward-claim-message').textContent=`★ LEVEL UP! Reached level ${RewardTrack.level}. Claim any unlocked checkpoints below.`;
+    $('reward-claim-message').textContent=`★ LEVEL UP! Reached level ${RewardTrack.level}. Claim any unlocked rewards below.`;
     $('reward-claim-message').classList.add('reward-leveled');
   }
 }
@@ -221,15 +220,15 @@ function rewardBonusCoins(level) {
   return level<=60?fromCents(4*cents(2*(.13+.065*Math.sqrt(level)))):fromCents(cents(25+2*(level-60)+.008*(level-60)**2));
 }
 function rewardRankTitle(level) {
-  if(level<20)return 'NEW HIRE';
-  if(level<40)return 'FRESH STARTER';
-  if(level<60)return 'WALLET BREAKER';
-  if(level<80)return 'GOLD GOLD GOLD';
-  if(level<100)return 'CASE GRINDER';
-  if(level<200)return 'JUNKIE';
-  if(level<300)return 'VETERAN';
-  if(level<400)return 'ELITE';
-  if(level<500)return 'WORMYARD DEGENERATE';
+  if(level<20)return 'NEW';
+  if(level<40)return 'COMMITED';
+  if(level<60)return 'ACCENTED';
+  if(level<80)return 'CIVILIAN GRADE';
+  if(level<100)return 'FREELANCE GRADE';
+  if(level<200)return 'MERCENARY';
+  if(level<300)return 'COMMANDO GRADE';
+  if(level<400)return 'ASSASSIN GRADE';
+  if(level<500)return 'ELITE GRADE';
   return 'GRAND LEGEND';
 }
 function renderRewardPath(){
@@ -264,7 +263,7 @@ function renderRewardPath(){
     const btn=createElement('button',unlocked&&!got?'reward-claim-btn':'reward-claim-btn disabled',got?'✓ CLAIMED':unlocked?'CLAIM REWARD':`LOCKED · LVL ${n}`);
     btn.type='button';btn.disabled=!unlocked||got||Boolean(box&&!rewardCase);
     btn.onclick=()=>claimReward(n);
-    card.appendChild(btn);if(box&&unlocked&&!got&&rewardCase){const quick=createElement('button','reward-claim-btn','QUICK OPEN');quick.type='button';quick.dataset.quick='1';quick.onclick=()=>claimReward(n,true);card.appendChild(quick);}frag.appendChild(card);
+    card.appendChild(btn);if(box&&unlocked&&!got&&rewardCase){const quick=createElement('button','reward-claim-btn','QUICK CLAIM');quick.type='button';quick.dataset.quick='1';quick.onclick=()=>claimReward(n,true);card.appendChild(quick);}frag.appendChild(card);
   });
   $('reward-milestones').replaceChildren(frag);
 }
@@ -297,7 +296,7 @@ async function showRewardReel(options,winningIndex,heading){
   overlay.remove();
 }
 async function claimReward(level,quick=false){
-  if(signedRewardAccount())return siteAlert("Account reward claiming is not yet supported. Your saved progress is preserved.");
+  if(signedRewardAccount())return siteAlert("oiurIF*%Jrd9ejk((%$ejsd*%J(J($#FD#*JFJEedjF(EF*Je98*(FJ(R**JOAFIE#(8RHJFH(j3ui.");
   if(!Number.isInteger(level)||level<2||level>500||level>RewardTrack.level||RewardTrack.claimed.includes(level))return;
   const box=isRewardCaseLevel(level),gameCase=box?rewardCaseForLevel(level):null;
   if(box&&!gameCase)return siteAlert('The case catalog has not loaded yet.');
@@ -349,7 +348,7 @@ function claimRakeback(){
   Rakeback.pendingUnits=0;
   localStorage.setItem(RAKEBACK_STORAGE_KEY,JSON.stringify(Rakeback));
   updateCoins();updateBonusPanels();
-  siteAlert(`CLAIMED!\n\n+⛃ ${money(amount)} virtual coins.\nYour rakeback has been cleared.`, 'RAKEBACK');
+  siteAlert(`CLAIMED!\n\n+⛃ ${money(amount)} virtual coins.\nYour rakeback has been reset.`, 'RAKEBACK');
 }
 function chooseFreeCaseAmount(){
   const total=FREE_CASE_WEIGHTS.reduce((sum,x)=>sum+x.weight,0);
@@ -367,7 +366,7 @@ async function openFreeCoinsCase(){
   coins=fromCents(cents(coins)+cents(prize));
   updateCoins();recordWin('Free Coin Case',{prizeCoins:prize});
   const result=$('free-case-result');
-  if(result){result.textContent='✦ UNBOXING YOUR FREE COINS...';result.classList.add('free-rolling');}
+  if(result){result.textContent='✦ UNBOXING FREE COINS...';result.classList.add('free-rolling');}
   updateBonusPanels();
   await showRewardReel(FREE_CASE_WEIGHTS.map(x=>({coins:x.coins,name:`⛃ ${money(x.coins)}`})),FREE_CASE_WEIGHTS.findIndex(x=>x.coins===prize),'FREE COIN CASE');
   if(result){result.classList.remove('free-rolling');result.textContent=`✦ YOU UNBOXED ⛃ ${money(prize)}!`;}
@@ -387,13 +386,13 @@ function updateBonusPanels(){
 }
 function setupBonusPanels(){
   const rewards=$('rewards-section');const summary=rewards?.querySelector('.reward-summary');if(!summary||$('rewards-extra-grid'))return;
-  const intro=rewards.querySelector('.section-heading p');if(intro)intro.textContent='Earn XP from every wager. Claim a reward at every level, plus bonus cases at every 3rd or 5th level.';
+  const intro=rewards.querySelector('.section-heading p');if(intro)intro.textContent='Earn XP from every wager. Claim a reward at every level.';
   const heading=rewards.querySelector('.reward-pathway-top h3');if(heading)heading.textContent='YOUR NEXT LEVEL REWARDS';
   const grid=createElement('div','rewards-extra-grid');grid.id='rewards-extra-grid';
   const rake=createElement('div','rewards-extra-panel');
-  rake.innerHTML='<span class="eyebrow">CASHBACK / 0.1% OF WAGERS</span><h3>RAKEBACK</h3><strong class="extra-big-amount" id="rakeback-balance">⛃ 0.00000</strong><p>Every virtual coin or item wager adds 0.1% of its value. Accumulates until claimed.</p><button type="button" class="theme-btn" id="rakeback-claim">CLAIM RAKEBACK</button><small>Claims start at ⛃ 0.01. Unpayable fractions are cleared on claim.</small>';
+  rake.innerHTML='<span class="eyebrow">CASHBACK / 0.1% OF WAGERS</span><h3>RAKEBACK</h3><strong class="extra-big-amount" id="rakeback-balance">⛃ 0.00000</strong><p>Every coin or item wager adds 0.1% of its value. Accumulates until claimed.</p><button type="button" class="theme-btn" id="rakeback-claim">CLAIM RAKEBACK</button><small>Claims start at ⛃ 0.01. Unpayable fractions are cleared on claim.</small>';
   const free=createElement('div','rewards-extra-panel free-case-panel');
-  free.innerHTML='<span class="eyebrow">ONE CASE / EVERY 10 MINUTES</span><h3>FREE COIN CASE</h3><div class="free-case-coin" aria-hidden="true"><img src="free-coin.svg" alt="" style="width:100%;height:100%"></div><p>Win 5, 15, 50, 100, 200, 500, 750 or 1,000 virtual coins.</p><button type="button" class="cta-btn compact" id="free-case-claim">✦ OPEN FREE COIN CASE</button><strong id="free-case-timer">YOUR FREE CASE IS READY</strong><span id="free-case-result" role="status" aria-live="polite"></span>';
+  free.innerHTML='<span class="eyebrow">ONE CASE / EVERY 10 MINUTES</span><h3>FREE COIN CASE</h3><div class="free-case-coin" aria-hidden="true"><img src="free-coin.svg" alt="" style="width:100%;height:100%"></div><p>Win 5, 15, 50, 100, 200, 500, 750 or 1,000 coins.</p><button type="button" class="cta-btn compact" id="free-case-claim">✦ OPEN FREE COIN CASE</button><strong id="free-case-timer">YOUR FREE CASE IS READY</strong><span id="free-case-result" role="status" aria-live="polite"></span>';
   grid.append(rake,free);summary.insertAdjacentElement('afterend',grid);
   $('rakeback-claim').onclick=claimRakeback;
   $('free-case-claim').onclick=openFreeCoinsCase;
@@ -499,7 +498,7 @@ function blackjackRenderHands(){
       }
       frag.appendChild(tile);
     });
-    if(!cards.length)frag.appendChild(createElement('div','bj-table-placeholder',side==='player'?'Your hand will appear here.':'Waiting for the dealer...'));
+    if(!cards.length)frag.appendChild(createElement('div','bj-table-placeholder',side==='player'?'Your hand.':'Waiting for the dealer...'));
     box.replaceChildren(frag);
     const score=$(`bj-${side}-score`);
     if(score){const visible=side==='player'||!Blackjack.hideDealer;score.textContent=visible?String(cards.length?blackjackHandValue(cards):'—'):cards.length?`${blackjackHandValue(cards.slice(0,1))} + ?`:'—';}
@@ -516,9 +515,9 @@ async function blackjackDeal(){
   if(Blackjack.running || (typeof CaseBattle!=='undefined'&&CaseBattle.running))return;
   const stake=blackjackSelection();const coinsBet=blackjackCoinWager();
   const itemValue=fromCents(stake.reduce((n,item)=>n+cents(item.price),0));
-  if(cents(coinsBet)>cents(coins)||cents(coinsBet)<0||cents(itemValue+coinsBet)<1)return siteAlert('Choose an affordable virtual coin wager or one or more items.');
+  if(cents(coinsBet)>cents(coins)||cents(coinsBet)<0||cents(itemValue+coinsBet)<1)return siteAlert('Choose an affordable coin wager or one or more items.');
   if(stake.length!==Blackjack.selectedUids.length||stake.some(item=>!blackjackEligible(item)))return siteAlert('Some of your selected items are no longer available.');
-  const ids=new Set(stake.map(item=>item.uid));if(ids.size!==stake.length)return siteAlert('Duplicate wager selections are not allowed.');
+  const ids=new Set(stake.map(item=>item.uid));if(ids.size!==stake.length)return siteAlert('Duplicate wager selections are not allowed. Refrain from these, next time it may result in a strike.');
   Blackjack.running=true;Blackjack.busy=true;Blackjack.settled=false;Blackjack.wagerItems=stake.map(item=>({...item}));Blackjack.wagerCoins=coinsBet;
   Blackjack.dealer=getRandomAquaticBot(Blackjack.dealer?.name||'');window.TF2BotLedger?.wager(Blackjack.dealer.name,itemValue+coinsBet);$('bj-dealer-name').textContent=Blackjack.dealer.name.toUpperCase();
   localStorage.setItem(BLACKJACK_ESCROW_KEY,JSON.stringify({status:'pending',coins:coinsBet,items:Blackjack.wagerItems}));
@@ -605,7 +604,7 @@ function blackjackFinish(result,headline,natural=false){
   if(result==='loss')window.TF2BotLedger?.payout(Blackjack.dealer.name,wagerValue*2);
   else if(result==='push')window.TF2BotLedger?.payout(Blackjack.dealer.name,wagerValue);
   awardSpendXP(wagerValue,'blackjack');
-  const msg=result==='loss'?`You lost ⛃ ${money(wagerValue)} in virtual wagers.`:
+  const msg=result==='loss'?`You lost ⛃ ${money(wagerValue)} in wagers.`:
     result==='push'?`Your stake of ⛃ ${money(wagerValue)} was returned.`:
     `Your wager was returned! Coin profit: ⛃ ${money(profit)}. Item prize: ${reward?.items.map(item=>item.name).join(', ')||'none'}${reward?.coins?` plus ⛃ ${money(reward.coins)} coins`:''}.`;
   blackjackSetStatus(headline);
@@ -638,8 +637,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   if($('inventory'))inventoryEvents.observe($('inventory'),{childList:true});
 });
 
-/* Account adapter: original table and original animation timings; no local wallet
-   writes, no client-generated cards, and no account-to-guest fallback. */
 const BJAccount={token:null,ready:false,game:null,epoch:0,pending:false};
 const bjPause=ms=>new Promise(resolve=>setTimeout(resolve,window.matchMedia('(prefers-reduced-motion: reduce)').matches?25:ms));
 function bjSessionToken(){return signedRewardAccount()?.token||null;}
@@ -653,7 +650,7 @@ function bjAccountResult(g){
   const natural=g.hands.length===1&&g.hands[0].cards.length===2&&blackjackHandValue(g.hands[0].cards)===21;
   const title=outcome==='win'?(natural?'NATURAL BLACKJACK!':blackjackHandValue(g.dealer)>21?'DEALER BUSTS — YOU WIN!':'YOU BEAT THE DEALER!'):outcome==='push'?'PUSH — WAGER RETURNED':blackjackHandValue(g.hands[0].cards)>21?'BUST — OVER 21!':'DEALER WINS THE HAND';
   const reward=g.reward||{items:[],coins:0};const profit=fromCents(g.coinProfit||0);
-  const msg=g.schema!==2&&g.hands.length>1?`Previous-version hand settled. Total payout: ⛃ ${money(fromCents(g.payout))}.`:outcome==='win'?`Your wager was returned! Coin profit: ⛃ ${money(profit)}. Item prize: ${reward.items.map(i=>i.name).join(', ')||'none'}${reward.coins?` plus ⛃ ${money(fromCents(reward.coins))} coins`:''}.`:outcome==='push'?`Your stake of ⛃ ${money(fromCents(g.stake+g.itemValue))} was returned.`:`You lost ⛃ ${money(fromCents(g.stake+g.itemValue))} in virtual wagers.`;
+  const msg=g.schema!==2&&g.hands.length>1?`Hand settled. Total payout: ⛃ ${money(fromCents(g.payout))}.`:outcome==='win'?`Your wager was returned! Coin profit: ⛃ ${money(profit)}. Item prize: ${reward.items.map(i=>i.name).join(', ')||'none'}${reward.coins?` plus ⛃ ${money(fromCents(reward.coins))} coins`:''}.`:outcome==='push'?`Your stake of ⛃ ${money(fromCents(g.stake+g.itemValue))} was returned.`:`You lost ⛃ ${money(fromCents(g.stake+g.itemValue))} in wagers.`;
   return {outcome,title,msg,reward,profit};
 }
 function bjAccountFinal(g,notify){
@@ -688,7 +685,7 @@ async function bjAccountDisplay(g,action,epoch){
     if(bjLive(epoch))bjAccountFinal(g,action!=='status');
   }else{
     Blackjack.playerHand=player.slice();Blackjack.dealerHand=dealer.slice();Blackjack.hideDealer=true;Blackjack.busy=false;blackjackRenderHands();
-    blackjackSetStatus(g.hands.length>1?`RESUMED LEGACY HAND ${g.turn+1}/${g.hands.length} · HIT OR STAND`:'YOUR TURN · HIT OR STAND');renderBlackjackSelection();
+    blackjackSetStatus(g.hands.length>1?`RESUMED HAND ${g.turn+1}/${g.hands.length} · HIT OR STAND`:'YOUR TURN · HIT OR STAND');renderBlackjackSelection();
   }
 }
 async function blackjackAccountAction(action){
@@ -702,7 +699,7 @@ async function blackjackAccountAction(action){
     if(!window.TF2GRAND_ECONOMY?.snapshot()||stake>cents(blackjackBalance())||stake+itemValue<1||items.length>20||items.length!==Blackjack.selectedUids.length||items.some(i=>!blackjackEligible(i)))return siteAlert('Choose an affordable coin and/or eligible item wager.');
     body={action,stake,itemIds:items.map(i=>i.uid),requestId:makeItemId()};Blackjack.dealer=getRandomAquaticBot(Blackjack.dealer?.name||'');$('bj-dealer-name').textContent=Blackjack.dealer.name.toUpperCase();
   }else if(action!=='status'){body.id=BJAccount.game.id;body.version=BJAccount.game.version;}
-  const epoch=BJAccount.epoch;BJAccount.pending=true;Blackjack.busy=true;renderBlackjackSelection();bjSyncButton();blackjackSetStatus(action==='status'?'SYNCING ACCOUNT BLACKJACK...':'CONTACTING ACCOUNT SERVER...');
+  const epoch=BJAccount.epoch;BJAccount.pending=true;Blackjack.busy=true;renderBlackjackSelection();bjSyncButton();blackjackSetStatus(action==='status'?'SYNCING ACCOUNT...':'CONTACTING SERVER...');
   try{
     const r=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/blackjack',{method:'POST',token,body});if(!bjLive(epoch))return;
     BJAccount.game=r.game;BJAccount.ready=true;
