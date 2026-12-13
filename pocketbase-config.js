@@ -1,1 +1,1 @@
-window.TF2GRAND_POCKETBASE_URL = 'http://127.0.0.1:8090';
+window.TF2GRAND_POCKETBASE_URL = 'https://tf2grand.alwaysdata.net';
