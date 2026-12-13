@@ -1,9 +1,3 @@
-/* =====================================================================
-   TF2GRAND — username/password account connection
-   Stage 1: registration, login, logout, and persisted PocketBase session.
-   The existing game wallet and inventory remain local until the secure
-   server-side economy/migration stage is installed.
-   ===================================================================== */
 (() => {
   'use strict';
 
