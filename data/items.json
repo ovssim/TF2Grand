@@ -374,6 +374,9 @@
   { "name": "Strange Coffin Nail Professional Killstreak Rocket Launcher [Factory New]", "rarity": "strange", "price": 1790, "image": "images/items/IMG_0783.png", "paint": "", "spell": "", "sheen": "Deadly Daffodil" },
   { "name": "Strange Starlight Haze Lil' Bitey", "rarity": "mythical", "price": 2237.5, "image": "images/items/IMG_0799.webp", "paint": "#141414", "spell": "", "sheen": "" },
   { "name": "Strange Starlight Haze Colonel Kringle", "rarity": "mythical", "price": 5755, "image": "images/items/IMG_0800.webp", "paint": "#141414", "spell": "", "sheen": "" },
+  { "name": "Old Hire Hard Hearing", "rarity": "mythical", "price": 8734, "image": "images/items/a115.webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Starstorm Slumber Bone Chiller", "rarity": "mythical", "price": 5436, "image": "images/items/a116.webp", "paint": "", "spell": "", "sheen": "" },
+  { "name": "Aces High Damage Dealer", "rarity": "mythical", "price": 9132, "image": "images/items/a117.webp", "paint": "", "spell": "", "sheen": "" },
   {
     "name": "Strange Professional Killstreak Australium Sticky Bomb Launcher",
     "rarity": "strange",
