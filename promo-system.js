@@ -124,9 +124,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    // Existing Promo Codes tab/input.
+
     bindCodeInput('promo-code-input', 'promo-redeem-btn', 'promo-status');
-    // Always-visible Home dashboard input.
+
     bindCodeInput('grand-dashboard-promo-input', 'grand-dashboard-promo-button', 'grand-dashboard-promo-status', 'grand-dashboard-promo-form');
   });
 })();
