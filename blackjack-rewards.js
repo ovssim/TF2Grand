@@ -317,7 +317,7 @@ async function claimReward(level,quick=false){
     coins=fromCents(cents(coins)+cents(bonus));
     $('reward-claim-message').textContent=`★ LEVEL ${level} BONUS — +⛃ ${money(bonus)}`;
     saveRewardTrack();updateCoins();
-    siteAlert(`LEVEL ${level} BONUS!\n\nReceived ⛃ ${money(bonus)} virtual coins.`, 'LEVEL REWARD');
+    siteAlert(`LEVEL ${level} BONUS!\n\nReceived ⛃ ${money(bonus)} coins.`, 'LEVEL REWARD');
   }
   rewardReelBusy=false;renderRewardPath();
 }
@@ -348,7 +348,7 @@ function claimRakeback(){
   Rakeback.pendingUnits=0;
   localStorage.setItem(RAKEBACK_STORAGE_KEY,JSON.stringify(Rakeback));
   updateCoins();updateBonusPanels();
-  siteAlert(`CLAIMED!\n\n+⛃ ${money(amount)} virtual coins.\nYour rakeback has been reset.`, 'RAKEBACK');
+  siteAlert(`CLAIMED!\n\n+⛃ ${money(amount)} coins.\nYour rakeback has been reset.`, 'RAKEBACK');
 }
 function chooseFreeCaseAmount(){
   const total=FREE_CASE_WEIGHTS.reduce((sum,x)=>sum+x.weight,0);
