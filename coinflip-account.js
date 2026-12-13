@@ -1,15 +1,9 @@
-/* TF2GRAND server-backed Coinflip UI
- * Requires script.js, pocketbase-config.js, account.js, and the server Coinflip hooks.
- * Coinflip inventory, previews, outcomes, reservations, and item transfers come from PocketBase.
- */
 (() => {
   'use strict';
 
   const $ = (id) => document.getElementById(id);
   const API_ROOT = String(window.TF2GRAND_POCKETBASE_URL || 'http://127.0.0.1:8090').replace(/\/+$/, '');
   const TRACKED_KEY = 'tf2grand_coinflip_challenges_v1';
-  // Reuse the exact bot emoji catalogue from blackjack-rewards.js.
-  // That file declares AQUATIC_BOTS before this deferred script is loaded.
   function botEmoji(name) {
     const key = String(name || '').trim().toLowerCase();
     try {
@@ -22,7 +16,6 @@
         }
       }
     } catch (_) {
-      // Keep the Coinflip UI usable if the rewards catalogue fails to load.
     }
     return '🤖';
   }
@@ -231,8 +224,6 @@
   function restoreKunaiCoin() {
     const coin = $('coin');
     if (!coin) return;
-    // Restore the original TF2 Kunai artwork on both faces. Do not put text
-    // labels over the SVG: the result is announced in the status line instead.
     const kunaiSvg = '<svg viewBox="0 0 100 112" class="kunai-emblem" aria-hidden="true"><path d="M50 7 L69 56 L50 65 L31 56 Z" fill="currentColor" stroke="rgba(255,255,255,.65)" stroke-width="2"/><path d="M50 7 L50 65 L31 56 Z" fill="rgba(255,255,255,.32)"/><rect x="46" y="62" width="8" height="29" rx="2" fill="currentColor"/><path d="M47 67 L53 72 M47 76 L53 81 M47 85 L53 90" stroke="#241622" stroke-width="3"/><circle cx="50" cy="99" r="9" fill="none" stroke="currentColor" stroke-width="5"/></svg>';
     [['.head', 'Heads'], ['.tail', 'Tails']].forEach(([selector, accessibleName]) => {
       const face = coin.querySelector(selector);
@@ -331,20 +322,20 @@
     if (botPicker) botPicker.hidden = state.mode !== 'bot';
     const rules = $('cf-account-rules');
     if (rules) rules.textContent = state.mode === 'bot'
-      ? 'The server builds the bot’s exact item-and-coin reward pool before the flip, targeting 75–125% of your item wager.'
-      : 'Create a public challenge. The joining player may wager items worth 95–105% of your total. No fee is charged.';
+      ? 'The bot builds an exact item-and-coin reward pool before the flip, targeting 75–125% of your item wager.'
+      : 'Create a public match. The joining player may wager items worth 95–105% of your bet. No fee is charged.';
     updateRivalAppearance(state.botName);
     const board = $('cf-challenge-board');
     if (board) board.hidden = state.mode !== 'player';
     const headerText = document.querySelector('#coinflip-section .game-mode-header p');
     if (headerText) headerText.textContent = state.mode === 'bot'
-      ? 'Wager account-owned backpack items against a server-controlled bot. The exact server-generated item pool and coin remainder appear before you flip and are locked to that match.'
-      : 'Create or accept a public player challenge. The joining player may wager 95–105% of the creator’s server-calculated item value; the winner receives both wagers.';
+      ? 'Wager backpack items against a bot. The exact item pool and coin remainder appear before you flip and are locked to that match.'
+      : 'Create or accept a public player match. The joining player may wager 95–105% of the creator’s item value; the winner receives it all.';
     const rewardCaption = document.querySelector('#coinflip-section .bot-combatant .coinflip-stakes-caption');
     if (rewardCaption) rewardCaption.firstChild.textContent = state.mode === 'bot' ? 'BOT REWARD ' : 'OPPONENT WAGER ' ;
     restoreKunaiCoin();
     const fairness = document.querySelector('#coinflip-section .tiny-fairness');
-    if (fairness) fairness.textContent = 'Server-generated 50/50 result';
+    if (fairness) fairness.textContent = '50/50 result';
     const button = $('coinflip-btn');
     if (button) button.textContent = state.mode === 'bot' ? '◉ FLIP VS BOT' : '＋ CREATE PLAYER CHALLENGE';
     if (state.mode === 'player') clearBotRewardPreview();
@@ -381,9 +372,9 @@
 
     const offer = state.botRewardPreview;
     if (state.botPreviewLoading) {
-      panel.replaceChildren(createEl('div', 'duel-empty', 'Generating the bot’s reward pool…'));
+      panel.replaceChildren(createEl('div', 'duel-empty', 'Bots deciding its pool…'));
       if ($('coinflip-bot-value')) $('coinflip-bot-value').textContent = 'CALCULATING…';
-      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = 'SERVER PREVIEW';
+      if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = 'PREVIEW';
       return;
     }
     if (!offer) {
@@ -424,11 +415,11 @@
     const fragment = document.createDocumentFragment();
 
     if (!session) {
-      fragment.appendChild(createEl('div', 'empty-small', 'Sign in to use account-backed Coinflip.'));
+      fragment.appendChild(createEl('div', 'empty-small', 'Sign in to use Coinflip.'));
     } else if (!migrated) {
-      fragment.appendChild(createEl('div', 'empty-small', 'Import your legacy save before using account-backed Coinflip.'));
+      fragment.appendChild(createEl('div', 'empty-small', 'Import your profile save before using Coinflip.'));
     } else if (state.walletLoading) {
-      fragment.appendChild(createEl('div', 'empty-small', 'Loading your server-owned backpack…'));
+      fragment.appendChild(createEl('div', 'empty-small', 'Loading your backpack…'));
     } else if (!visible.length) {
       fragment.appendChild(createEl('div', 'empty-small', items.length ? 'No matching items.' : 'No available, unreserved items. Favorites and Pure cannot be wagered.'));
     }
@@ -463,8 +454,8 @@
     if (board) board.hidden = state.mode !== 'player';
     const headerText = document.querySelector('#coinflip-section .game-mode-header p');
     if (headerText) headerText.textContent = state.mode === 'bot'
-      ? 'Wager account-owned backpack items against a server-controlled bot. The exact server-generated item pool and coin remainder appear before you flip and are locked to that match.'
-      : 'Create or accept a public player challenge. The joining player may wager 95–105% of the creator’s server-calculated item value; the winner receives both wagers.';
+      ? 'Wager backpack items against a bot. The exact bots item pool and coin remainder appear before you flip and are locked to that match.'
+      : 'Create or accept a public player match. The joining player may wager 95–105% of the creator’s item value; the winner receives it all.';
     const rewardCaption = document.querySelector('#coinflip-section .bot-combatant .coinflip-stakes-caption');
     if (rewardCaption) rewardCaption.firstChild.textContent = state.mode === 'bot' ? 'BOT REWARD ' : 'OPPONENT WAGER ' ;
     restoreKunaiCoin();
@@ -480,7 +471,7 @@
     const reservedCount = state.wallet && Array.isArray(state.wallet.reservedItems) ? state.wallet.reservedItems.length : 0;
     const message = $('cf-account-message');
     if (message && session && migrated && !state.busy) {
-      message.textContent = 'Account backpack: ' + items.length + ' available item(s), ' + reservedCount + ' reserved. Wager value is calculated by PocketBase.';
+      message.textContent = 'Backpack: ' + items.length + ' available item(s), ' + reservedCount + ' reserved.';
     }
   }
 
@@ -705,7 +696,7 @@
       saveTrackedIds();
       renderChallengeList();
       await pollTrackedChallenges();
-      if (showStatus && !state.busy) setStatus('Open player challenges refreshed.', 'success');
+      if (showStatus && !state.busy) setStatus('Open player matches refreshed.', 'success');
     } catch (error) {
       renderChallengeError(error.message);
       if (showStatus) setStatus(error.message, 'error');
@@ -722,7 +713,7 @@
     if (!list) return;
     const fragment = document.createDocumentFragment();
     if (!state.challenges.length) {
-      fragment.appendChild(createEl('div', 'duel-empty', 'No open player challenges right now. Create one or refresh the board.'));
+      fragment.appendChild(createEl('div', 'duel-empty', 'No open player matches right now. Create one or refresh.'));
       list.replaceChildren(fragment);
       return;
     }
@@ -806,18 +797,17 @@
             removeTrackedId(id);
           const session = getSession();
           const won = Boolean(session && (match.winnerId || match.winner) === session.record.id);
-          setStatus('Your player challenge finished: ' + String(match.result || '').toUpperCase() + ' — ' + (won ? 'YOU WON' : 'YOU LOST') + '.', won ? 'success' : 'info');
+          setStatus('Your player match finished: ' + String(match.result || '').toUpperCase() + ' — ' + (won ? 'YOU WON' : 'YOU LOST') + '.', won ? 'success' : 'info');
           await refreshWallet(false);
           } finally { state.busy = false; renderServerUI(); renderChallengeList(); }
         } else if (match.status === 'cancelled' || match.status === 'expired') {
           removeTrackedId(id);
-          setStatus('Your Coinflip challenge was ' + match.status + '. Reserved items have been released.', 'info');
+          setStatus('Your Coinflip match was ' + match.status + '. Reserved items have been released.', 'info');
           await refreshWallet(false);
         } else {
           continue;
         }
       } catch (error) {
-        // A missing/deleted record or permission failure should not discard the tracked ID.
         continue;
       }
     }
@@ -829,7 +819,7 @@
     if (!ids.length || !state.preview || state.previewLoading) throw new Error('Select at least one eligible item first.');
     state.busy = true;
     renderServerUI();
-    setStatus('Creating your player challenge and reserving the selected items…');
+    setStatus('Creating your player match and reserving the selected items…');
     try {
       const response = await api('/api/tf2grand/coinflip/player-challenges', 'POST', {
         itemIds: ids,
@@ -1000,10 +990,6 @@
       await refreshWallet(false);
       setStatus(String(result || '').toUpperCase() + ' — ' + (playerWon ? 'VICTORY! · Item fee ⛃ '+moneyFromCents(match.feeAmountCents||response.feeAmountCents||0) : 'DEFEAT.'), playerWon ? 'success' : 'info');
     } catch (error) {
-      // A failed bot/play request is transactionally rolled back by PocketBase.
-      // Keep the exact quote and its rendered reward pool available for retry.
-      // refreshWallet() calls refreshPreview(), which would generate a new bot
-      // quote and make it appear that Flip merely refreshed the reward pool.
       setStatus(error.message, 'error');
     } finally {
       window.TF2GRAND_REVEAL_UNTIL=0;
@@ -1016,11 +1002,11 @@
     if (state.busy) return;
     const session = getSession();
     if (!session) {
-      setStatus('Sign in to your TF2GRAND account before playing account-backed Coinflip.', 'error');
+      setStatus('Sign in to your TF2GRAND account before playing Coinflip.', 'error');
       return;
     }
     if (!session.record || !session.record.legacyMigrationComplete) {
-      setStatus('Import your legacy save before playing account-backed Coinflip.', 'error');
+      setStatus('Import your profile save before playing Coinflip.', 'error');
       return;
     }
     try {
@@ -1039,20 +1025,20 @@
       state.selectedIds.clear();
       state.preview = null;
       renderServerUI();
-      setStatus('Sign in to load your account-owned Coinflip backpack.', 'info');
+      setStatus('Sign in to load your backpack.', 'info');
       return;
     }
     if (!session.record || !session.record.legacyMigrationComplete) {
       state.wallet = null;
       renderServerUI();
-      setStatus('Import your previous browser save before using account-backed Coinflip.', 'info');
+      setStatus('Import your previous profile save before using Coinflip.', 'info');
       return;
     }
     try {
       await loadOptions();
       await refreshWallet(false);
       await refreshChallenges(false);
-      setStatus('Connected to your account-owned Coinflip inventory.', 'success');
+      setStatus('Connected to your inventory.', 'success');
     } catch (error) {
       setStatus(error.message, 'error');
     }
@@ -1062,8 +1048,6 @@
     if (state.initialized) return;
     if (!injectUI()) return;
     state.initialized = true;
-    // Override the legacy browser-local Coinflip entry point. Its local random
-    // outcome is no longer reachable through the Flip button.
     window.coinflipItem = startSelectedMatch;
     window.renderCoinflipSelection = renderServerUI;
     if ($('coinflip-btn')) $('coinflip-btn').onclick = startSelectedMatch;
