@@ -1,14 +1,9 @@
-/* =====================================================================
-   TF2GRAND — one-time legacy browser-save import
-   Imports coins, backpack items, and Pure from this browser into the
-   signed-in PocketBase player account. Guest storage is cleared only after a verified transfer.
-   ===================================================================== */
 (() => {
   'use strict';
 
   const $ = (id) => document.getElementById(id);
   const ACCOUNT = window.TF2GRAND_ACCOUNT;
-  const API_ROOT = String(window.TF2GRAND_POCKETBASE_URL || 'http://127.0.0.1:8090').replace(/\/+$/, '');
+  const API_ROOT = String(window.TF2GRAND_POCKETBASE_URL || 'https://tf2grand.alwaysdata.net').replace(/\/+$/, '');
   const PANEL_ID = 'grand-legacy-migration';
   let panel;
   let statusNode;
@@ -100,11 +95,11 @@
     panel.id = PANEL_ID;
     panel.className = 'grand-migration-panel';
     panel.innerHTML = `
-      <div class="grand-migration-heading">LEGACY SAVE / ONE-TIME IMPORT</div>
-      <p class="grand-migration-copy">Import the coins, backpack, and Pure saved in this browser into this signed-in account.</p>
+      <div class="grand-migration-heading">IMPORT LEGACY PROFILES</div>
+      <p class="grand-migration-copy">Import coins, backpack, and Pure saved in this profile into this signed-in account.</p>
       <p class="grand-migration-preview" id="grand-migration-preview"></p>
-      <div class="grand-migration-warning">Important: browser saves can be edited and cannot be independently verified. Only import your own device's save. This is a one-time transfer; your games will continue using browser storage until the shared-economy upgrade is installed. Do not use trading or the marketplace yet.</div>
-      <button type="button" class="cta-btn grand-migration-button" id="grand-migration-import">IMPORT THIS DEVICE'S SAVE</button>
+      <div class="grand-migration-warning">Important: Only import your own device's save. Doing otherwise will result in a swift ban. This is a one-time transfer.</div>
+      <button type="button" class="cta-btn grand-migration-button" id="grand-migration-import">IMPORT SAVE</button>
       <p class="grand-migration-status" id="grand-migration-status" role="status" aria-live="polite"></p>`;
     sessionPanel.append(panel);
     statusNode = $('grand-migration-status');
@@ -133,9 +128,9 @@
     }
 
     if (session.record.legacyMigrationComplete === true) {
-      if (previewNode) previewNode.textContent = 'A legacy save has already been imported into this account.' + (session.record.rewardProgress ? ' Account level: '+session.record.rewardProgress.level+' / '+session.record.rewardProgress.xp+' XP.' : '');
+      if (previewNode) previewNode.textContent = 'A legacy save has been imported into this account.' + (session.record.rewardProgress ? ' Account level: '+session.record.rewardProgress.level+' / '+session.record.rewardProgress.xp+' XP.' : '');
       if (importButton) importButton.hidden = true;
-      setStatus('Import already completed. No further import is available for this account.', 'success');
+      setStatus('Import completed. No further import is needed for this account.', 'success');
       return;
     }
 
@@ -143,7 +138,7 @@
     if (importButton) {
       importButton.hidden = false;
       importButton.disabled = busy;
-      importButton.textContent = busy ? 'IMPORTING…' : 'IMPORT THIS DEVICE\'S SAVE';
+      importButton.textContent = busy ? 'IMPORTING…' : 'IMPORT SAVE';
     }
     if (!statusMessage) setStatus('This account has not imported a legacy save yet.', 'info');
     else setStatus(statusMessage, statusKind);
@@ -170,32 +165,32 @@
 
     if ((typeof isSpinning !== 'undefined' && isSpinning) || (typeof isFlipping !== 'undefined' && isFlipping) || (typeof Upgrader !== 'undefined' && Upgrader.upgrading) || (typeof Champion !== 'undefined' && Champion.battleRunning) || (typeof Blackjack !== 'undefined' && Blackjack.running) || (typeof CaseBattle !== 'undefined' && CaseBattle.running) || (typeof rewardReelBusy !== 'undefined' && rewardReelBusy) || (typeof FreeCoinsCase !== 'undefined' && FreeCoinsCase.opening) || window.TF2GRAND_EXTRA_BUSY?.() || window.TF2GRAND_WHEEL_BUSY?.() || ['tf2grand_blackjack_escrow_v1','tf2grand_casebattle_escrow_v1','tf2grand_champion_escrow','tf2grand_jackpot_pending_v2','tf2grand_vault_transfer_v1'].some(k=>localStorage.getItem(k))) { throw new Error('Finish all guest games and vault transfers first.'); }
     const confirmed = automatic || window.confirm(
-      'Import this browser\'s saved TF2GRAND data into ' + session.record.username + '?\n\n' +
+      'Import this profile\'s saved TF2GRAND data into ' + session.record.username + '?\n\n' +
       'Wallet: ' + (snapshot.coinBalanceCents / 100).toFixed(2) + ' coins\n' +
       'Backpack: ' + snapshot.items.length + ' items\n' +
       'Pure: ' + snapshot.pures.maxhead + ' Maxheads, ' + snapshot.pures.earbuds + ' Earbuds, ' +
       snapshot.pures.key + ' Keys, ' + snapshot.pures.refined + ' Refined\n\n' +
-      'This is a one-time import. Browser saves can be edited and are not independently verified. ' +
-      'Your transferred guest progress will reset after server confirmation.'
+      'This is a one-time import. ' +
+      'Your transferred guest progress will reset after server confirmation, not your new signed in account.'
     );
     if (!confirmed) return;
 
     busy = true;
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#111e;color:white;display:grid;place-items:center;font:20px sans-serif';
-    overlay.textContent = 'Transferring guest save. Do not close this page.';
+    overlay.textContent = 'Transferring save. Do not close this page.';
     document.body.append(overlay);
     try {
       const serialized = JSON.stringify(snapshot);
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized));
       const receipt = Array.from(new Uint8Array(digest), n=>n.toString(16).padStart(2,'0')).join('');
       const pending = {account:session.record.id,receipt};
-      if(prior && prior.receipt!==receipt) throw new Error('Previous transfer unresolved and guest save changed. Contact administrator.');
+      if(prior && prior.receipt!==receipt) throw new Error('Previous transfer unresolved and guest save changed. Contact an admin.');
       localStorage.setItem('tf2grand_transfer_pending',JSON.stringify(pending));
       let transferError; try { await ACCOUNT.api('/api/tf2grand/migrate-legacy',{method:'POST',token:session.token,body:{...snapshot,receipt}}); } catch (error) { transferError=error; }
       const refreshed = await ACCOUNT.api('/api/collections/players/records/'+encodeURIComponent(session.record.id),{token:session.token});
       if (!refreshed.legacyMigrationComplete || refreshed.legacyImportReceipt !== receipt) throw new Error((transferError ? transferError.message + ' — ' : '') + 'Transfer not confirmed. Guest data retained.');
-      if (JSON.stringify(readSnapshot()) !== serialized) throw new Error('Guest save changed during transfer. Guest data retained; contact administrator.');
+      if (JSON.stringify(readSnapshot()) !== serialized) throw new Error('Guest save changed during transfer. Guest data retained; contact an admin.');
       resetGuest();
     } catch(error) { setStatus(error.message,'error'); if (automatic) throw error; }
     finally { overlay.remove(); busy=false; }
