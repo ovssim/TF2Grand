@@ -81,6 +81,19 @@ window.TF2GRAND_PROMO_CODES = {
          ],
       maxRedemptions: 1
    },
+  ONLINE: {
+      items: [
+         {
+            name: "TF2GRAND Online Badge",
+            rarity: "strange",
+            price: 100.00,
+            image: "images/items/IMG_0806.webp",
+            paint: "",
+            spell: ""
+         }
+         ],
+      maxRedemptions: 1
+   },
   ABSOLUTEZERO: {
       items: [
          {
