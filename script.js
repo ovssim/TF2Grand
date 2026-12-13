@@ -1,8 +1,3 @@
-/* ===================================================================
-   TF2GRAND — supply depot engine
-   Client-side, virtual-currency simulator. Works with existing cases.json.
-   Keeps original localStorage keys: coins, inventory, recentDrops, pures.
-   =================================================================== */
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -43,8 +38,7 @@ function createElement(tag, className, text) {
 }
 function itemImage(item, className) {
   const img = createElement('img', className);
-  // Cards are frequently replaced during game updates; lazy requests can be
-  // cancelled before they ever start, leaving thumbnails blank.
+
   img.loading = 'eager';
   img.decoding = 'async';
   img.alt = String(item.name || 'Item');
@@ -61,8 +55,7 @@ function itemImage(item, className) {
     if (typeof item.paint === 'string' && /^#[0-9a-f]{6}$/i.test(item.paint.trim())) img.dataset.grandPaint = item.paint.trim();
   }
 
-  // Attach handlers before assigning src: cached images can complete immediately.
-  // Never use an unbounded reload loop; genuinely missing files must fail cleanly.
+
   let retries = 0;
   let retryTimer = null;
   img.addEventListener('load', () => {
@@ -81,15 +74,13 @@ function itemImage(item, className) {
     retries++;
     retryTimer = setTimeout(() => {
       retryTimer = null;
-      if (!img.isConnected) return; // A newer render owns this card now.
-      // Reassign the same URL once: preserves browser caching, avoids cache-busting
-      // query strings and duplicate network storms.
+      if (!img.isConnected) return; 
       img.src = imagePath;
     }, 800);
   });
   if (imagePath) img.src = imagePath;
   else img.classList.add('image-failed');
-  // Tint metadata travels with the image so every game mode can render it.
+
   const sheen = String(item.sheen || '').trim().toLowerCase();
   const spell = String(item.spell || '').trim().toLowerCase();
   const colors = {
@@ -140,7 +131,7 @@ function recordWin(mode, {prizeItems = [], prizeCoins = 0, totalValue = null} = 
 
 const loadedIds = new Set();
 inventory.forEach(item => { if (loadedIds.has(item.uid)) item.uid = makeItemId(); loadedIds.add(item.uid); });
-// Extra catalog entries are independent of data/cases.json and existing case images.
+
 let extraItems = [];
 function normalizeExtraItem(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -149,7 +140,7 @@ function normalizeExtraItem(raw) {
   if (!name || !Number.isFinite(price) || price < 0) return null;
   const rarity = qualityClass(raw.rarity || 'common');
   const image = String(raw.image || '');
-  // Stable identifier derived from the four editable fields; no id required in JSON.
+
   const paint = typeof raw.paint === "string" ? raw.paint.trim() : "";
   const id = JSON.stringify([name, rarity, price, image, paint, raw.sheen||"", raw.spell||""]);
   return { id, name, rarity, price, image, ...(paint ? {paint} : {}), sheen:String(raw.sheen||""), spell:String(raw.spell||"") };
@@ -182,7 +173,7 @@ const activeCoinflipUids = new Set();
 const Coinflip = { selectedUids: [], opponent: { items: [], coins: 0, total: 0 }, matchKey: '', botName: '' };
 let activeSitePopup = null;
 let adminMode = false;
-const ADMIN_PASSWORD = 'feign'; // Cosmetic local passkey, NOT secure authentication.
+const ADMIN_PASSWORD = 'feign'; 
 
 const PURE_TYPES = {
   maxhead: { id: 'maxhead', name: "Max's Severed Head", value: 78.56, image: 'images/items/maxhead.png' },
@@ -241,7 +232,6 @@ function refreshEconomy() {
   if (typeof updateChampionWagerDisplay === 'function') updateChampionWagerDisplay();
 }
 
-/* ---------- Local modal system ---------- */
 function setupPopupSystem() {
   if ($('site-popup-root')) return;
   const root = createElement('div'); root.id = 'site-popup-root';
@@ -317,7 +307,6 @@ async function removeCoinsAdmin() {
   siteAlert(`Removed ⛃ ${money(amount)} from your demo wallet.`);
 }
 
-/* ---------- Shared item cards ---------- */
 function createItemCard(item, { inventoryId = null, showChance = null, showActions = false } = {}) {
   const pure = isPureItem(item);
   const card = createElement('article', `item-card ${pure ? 'pure' : qualityClass(item.rarity)}`);
@@ -428,7 +417,6 @@ function renderTopDrops() {
   });box.replaceChildren(frag);
 }
 
-/* ---------- Pure system ---------- */
 function renderPureBalances() {
   const box = $('pure-balances'); if (!box) return;
   const frag = document.createDocumentFragment();
@@ -511,7 +499,6 @@ async function convertInventoryItem(index) {
   PURE_ORDER.forEach(id => { pures[id] += breakdown[id]; }); savePures(); renderPureBalances(); refreshEconomy();
 }
 
-/* ---------- Case browser and weighted drops ---------- */
 function normalizeCase(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const id = String(raw.id || '').trim();
@@ -632,8 +619,7 @@ function spinToItem(winningItem,quick=false,account=false) {
     if (!strip || !windowEl) { resolve(); return; }
     const entries = 52, winIndex = 39, frag = document.createDocumentFragment();
     for (let i=0; i<entries; i++) {
-      // Every decorative tile uses the same weighted pool, but the center
-      // winner is always the reward decided before the animation starts.
+
       const item = i === winIndex ? winningItem : getRandomItem(currentCase.items) || winningItem;
       const tile = createElement('div', `spinner-item ${qualityClass(item.rarity)}`);
       const image = itemImage(item); image.loading = 'eager'; tile.appendChild(image); tile.title = item.name; frag.appendChild(tile);
@@ -651,7 +637,7 @@ function spinToItem(winningItem,quick=false,account=false) {
     ][Math.floor(Math.random()*4)];
     const winner = strip.children[winIndex];
     const winnerCenter = winner.offsetLeft + winner.offsetWidth/2;
-    // Keep all timing / offset variation inside the actual winning tile.
+
     const jitter = (Math.random() - .5) * Math.min(44, winner.offsetWidth*.42);
     const finishAt = Math.round(windowEl.clientWidth/2 - winnerCenter + jitter);
     if ($('spinner-speed-label')) $('spinner-speed-label').textContent = `${(duration/1000).toFixed(1)}s REEL`;
@@ -687,7 +673,6 @@ function setupKunaiCoin(){
   }
 }
 
-/* ---------- Coinflip: selectable item wagers & variable bot rewards ---------- */
 function coinflipWagerItems() {
   return Coinflip.selectedUids.map(uid => inventory.find(item => item.uid === uid)).filter(Boolean);
 }
@@ -702,7 +687,7 @@ function buildCoinflipOpponent(wager) {
   const lower = Math.max(1, Math.ceil(w*.75));
   const upper = Math.max(lower, Math.floor(w*1.25));
   const aim = lower + Math.floor(Math.random() * (upper-lower+1));
-  // Only in-game case rewards are drawn. No fabricated TF2 item names or prices.
+
   const known = new Set();
   const pool = [...cases.flatMap(gameCase => gameCase.items), ...extraItems].filter(item => {
     const price = cents(item.price);
@@ -711,8 +696,7 @@ function buildCoinflipOpponent(wager) {
     known.add(key); return true;
   });
   if (!pool.length) return {items:[],coins:fromCents(aim),total:fromCents(aim)};
-  // Try varied combinations of 1–4 real items. The final coin remainder
-  // makes the bot's total stake exactly match a random 75–125% target.
+
   let best = [], bestSum = 0, bestScore = Infinity;
   const eligible = pool.sort((a,b) => b.price-a.price);
   for (let trial=0; trial<95; trial++) {
@@ -808,7 +792,7 @@ function populateCoinflipDropdown() {
 }
 async function coinflipItem(uidOrIndex) {
   if (isFlipping || (typeof CaseBattle!=='undefined'&&CaseBattle.running)) return;
-  // Accept old API calls while the new interface supports multi-item stakes.
+
   if (!Coinflip.selectedUids.length && uidOrIndex !== undefined) {
     const item=typeof uidOrIndex==='number' ? inventory[uidOrIndex] : inventory.find(entry=>entry.uid===uidOrIndex);
     if (coinflipEligible(item)) {Coinflip.selectedUids=[item.uid]; renderCoinflipSelection();}
@@ -827,7 +811,7 @@ async function coinflipItem(uidOrIndex) {
   const coin=$('coin'), win=Math.random()<.5;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration=reduced?120:2950;
-  const turns=4+Math.floor(Math.random()*2); // fewer full turns, longer perceived arc
+  const turns=4+Math.floor(Math.random()*2); 
   const station=$('coin-container');
   station?.classList.remove('coin-airborne','coin-settled');
   coin.classList.remove('flipping');coin.style.transition='none';coin.style.transform='rotateY(0deg)';
@@ -863,7 +847,7 @@ async function coinflipItem(uidOrIndex) {
     : `TAILS — YOU LOSE!\nYou lost ${stake.length} wagered item(s) worth ⛃ ${money(stake.reduce((n,item)=>n+item.price,0))}.`, 'COINFLIP RESULT');
 }
 
-/* ---------- Demo shop ---------- */
+
 function setShopOpen(open) {
   const panel = $('admin-give-panel'); if (!panel) return;
   panel.hidden = !open;
@@ -901,7 +885,7 @@ function renderTradeShop() {
   }); box.replaceChildren(frag);
 }
 
-/* ---------- Upgrader: draggable win arc and a real random pointer ---------- */
+
 const Upgrader = { selectedWagers: [], selectedTargets: [], upgrading: false, targetCatalog: [], cases: [], zoneStart: 0, pointerAngle: 0 };
 function getKey(item,index) { return `${item.name}|${item.price}|${item.image}|${index}`; }
 function upgradeInventory(){return window.TF2GRAND_ECONOMY?.active()?window.TF2GRAND_ECONOMY.items():inventory;}
@@ -931,9 +915,9 @@ function renderTarget(){
  paintTargets(false);updateUI();
 }
 function paintTargets(force){const box=$('target-list'),st=targetState;if(!box||$('upgrader-section')?.hidden||!box.clientWidth)return;const cols=Math.max(1,Math.floor((box.clientWidth-12)/132)),h=158,rows=Math.ceil(st.items.length/cols),first=Math.max(0,Math.floor(box.scrollTop/h)-3),last=Math.min(rows,Math.ceil((box.scrollTop+box.clientHeight)/h)+3);if(!force&&st.start===first&&st.end===last&&st.cols===cols)return;st.start=first;st.end=last;st.cols=cols;const y=box.scrollTop,frag=document.createDocumentFragment();function spacer(n){const x=createElement('div','virtual-spacer');x.style.height=n+'px';return x;}const grid=createElement('div','virtual-target-grid');grid.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;const selected=new Set(Upgrader.selectedTargets.map(i=>i.catalogId));for(const item of st.items.slice(first*cols,last*cols)){const on=selected.has(item.catalogId),row=createElement('button',`upgrade-item ${qualityClass(item.rarity)} ${on?'selected':''}`);row.type='button';row.disabled=Upgrader.upgrading;const thumbnail=itemImage(item);thumbnail.loading='eager';thumbnail.fetchPriority='low';row.append(thumbnail,createElement('span','upgrade-item-name',item.name),createElement('span','upgrade-item-price','⛃ '+money(item.price)));row.setAttribute('aria-pressed',String(on));row.onclick=()=>{if(Upgrader.upgrading)return;const n=Upgrader.selectedTargets.findIndex(i=>i.catalogId===item.catalogId);if(n>=0)Upgrader.selectedTargets.splice(n,1);else Upgrader.selectedTargets.push({catalogId:item.catalogId});row.classList.toggle('selected',n<0);row.setAttribute('aria-pressed',String(n<0));updateUI();};grid.append(row);}frag.append(spacer(first*h),grid,spacer((rows-last)*h));if(!rows)frag.append(createElement('p','empty-small','No matching target rewards.'));box.replaceChildren(frag);box.scrollTop=y;}
-// Clear both Upgrader checkmark states without rebuilding the virtualized target images.
+
 function clearUpgradeSelections(){
-  // Reset the selection model first, then synchronize every rendered marker.
+
   Upgrader.selectedWagers.length=0;
   Upgrader.selectedTargets.length=0;
   for(const id of ['wager-list','target-list']){
@@ -944,7 +928,7 @@ function clearUpgradeSelections(){
       button.setAttribute('aria-pressed','false');
     });
   }
-  // A virtualized target row can be recreated later; invalidate its cached viewport.
+
   targetState.start=-1;
   targetState.end=-1;
   renderWager();
@@ -959,8 +943,7 @@ function upgradeOdds(){
 }
 function renderUpgradeItemPreview(id,items){
   const el=$(id);if(!el)return;
-  // Preserve existing image nodes while odds, dial, and selection state update.
-  // Replacing these nodes on every update can cancel in-flight image requests.
+
   const visible=items.slice(0,5);
   const fingerprint=JSON.stringify({items:visible.map(i=>[i.uid||i.catalogId||i.name,i.image,i.name,i.price,i.rarity,i.sheen,i.spell]),extra:Math.max(0,items.length-5)});
   if(el.dataset.renderFingerprint===fingerprint)return;
@@ -1028,13 +1011,13 @@ async function animateUpgradePointer(stopAngle){
   const rotor=$('upgrade-pointer-rotor');if(!rotor)return;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const start=Upgrader.pointerAngle;
-  // Vary each spin independently, while never exceeding 6.9 seconds.
+
   const duration=reduced?125:Math.round(4700+Math.random()*2200);
   const revolutions=4+Math.floor(Math.random()*3);
   const travel=revolutions*360+(stopAngle-start+360)%360;
   const easing=['cubic-bezier(.14,.73,.19,1)','cubic-bezier(.12,.68,.22,1)','cubic-bezier(.17,.75,.20,1)'][Math.floor(Math.random()*3)];
   rotor.style.transition='none';
-  // A continuous ease-out curve: no speed jumps between keyframes.
+
   if(!reduced&&typeof rotor.animate==='function'){
     const animation=rotor.animate([
       {transform:`rotate(${start}deg)`},
@@ -1070,8 +1053,7 @@ async function attemptUpgrade(){
   $('upgrade-zone-slider').disabled=true;
   $('upgrade-circle').classList.remove('win','lose');
   $('upgrade-result-status').textContent='SPINNING — WATCH WHERE THE POINTER STOPS';
-  // One uniform landing angle, independent of the chosen win-zone position.
-  // Visual result and actual payout use the SAME angle.
+
   const stopAngle=Math.random()*360;
   const stopPercent=stopAngle/3.6;
   const arcPosition=(stopPercent-Upgrader.zoneStart+100)%100;
@@ -1081,7 +1063,7 @@ async function attemptUpgrade(){
   const stillValid=live.length===ids.size&&!live.some(item=>item.favorite||isPureItem(item));
   Upgrader.upgrading=false;
   $('upgrade-zone-slider').disabled=false;
-  $('upgrade-btn').textContent='⚡ ATTEMPT UPGRADE';
+  $('upgrade-btn').textContent='⚡ UPGRADE';
   if(!stillValid){clearUpgradeSelections();return siteAlert('Upgrade canceled because your wager changed.');}
   inventory=inventory.filter(item=>!ids.has(item.uid));
   awardSpendXP(wager,'upgrader');
@@ -1089,7 +1071,7 @@ async function attemptUpgrade(){
   if(win)recordWin('Upgrader',{prizeItems:rewards,totalValue:target});
   clearUpgradeSelections();
   refreshEconomy();renderTarget();updateUI();
-  // Other render paths may run after the result; enforce a clean visual state.
+
   for(const id of ['wager-list','target-list']) $(id)?.querySelectorAll('.upgrade-item').forEach(button=>{button.classList.remove('selected');button.setAttribute('aria-pressed','false');});
   $('upgrade-circle').classList.add(win?'win':'lose');
   $('upgrade-circle-text').textContent=win?'WIN!':'LOSE';
@@ -1097,7 +1079,6 @@ async function attemptUpgrade(){
   siteAlert(win?`UPGRADE SUCCESS!\nYou won ${rewards.map(item=>item.name).join(' + ')}.`:`UPGRADE FAILED.\nYou lost ⛃ ${money(wager)} in wagered items.`, 'UPGRADER RESULT');
 }
 
-/* ---------- Game mode tabs and shareable deep links ---------- */
 function setupGameModeTabs(){
   const buttons=[...document.querySelectorAll('[data-game-tab]')];
   const ids={coinflip:'coinflip-section',upgrader:'upgrader-section',blackjack:'blackjack-section',casebattle:'casebattle-section',champion:'champion-section',roulette:'roulette-section',jackpot:'jackpot-section',mines:'mines-section',tower:'tower-section',mvm:'mvm-section'};
@@ -1137,7 +1118,6 @@ function setupGameModeTabs(){
   if(!Object.values(ids).some(id=>location.hash===`#${id}`))activate('coinflip',false);
 }
 
-/* ---------- App initialization ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   setupPopupSystem();
   setupKunaiCoin();
@@ -1178,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('trade-search').addEventListener('input',renderTradeShop);
   $('pure-convert-close').onclick = () => { $('pure-convert-modal').hidden = true; };
   $('pure-convert-modal').addEventListener('click', e => { if (e.target === $('pure-convert-modal')) $('pure-convert-modal').hidden = true; });
-  // Highlight the navigation link for the currently visible section.
+
   if ('IntersectionObserver' in window) {
     const nav = [...document.querySelectorAll('.nav-links a')];
     const observer = new IntersectionObserver(entries => {
@@ -1189,16 +1169,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }, {rootMargin: '-110px 0px -65% 0px', threshold:0});
     nav.forEach(link => { const section = document.querySelector(link.getAttribute('href')); if (section) observer.observe(section); });
   }
-  // Rename the gallery in-place so users can keep their edited HTML file.
+
   const galleryHeading=$('drops-section')?.querySelector('h2');
   if(galleryHeading)galleryHeading.textContent='LATEST WINS & TOP DROPS';
   const galleryCaption=$('drops-section')?.querySelector('.section-heading p');
   if(galleryCaption)galleryCaption.textContent='Your latest case openings and victories across all game modes.';
-  // Preserve past saves with unique instance IDs so selecting duplicate items is safe.
+
   saveInventory();
 });
 
-// Decorate dynamically rendered cards without changing their click handlers or layout.
 function decorateGrandImage(img) {
   const card = img.closest('.item-card,.upgrade-item,.upgrade-preview-item,.duel-inventory-item,.duel-stake-item,.champion-wager-item,.champion-bot-entry,.champion-selected-entry,.champion-winning-entry,.arena-stake-item,.admin-give-item,.spinner-item,.cb-reel-item,.cb-history-chip,.reward-reel-tile') || img.parentElement;
   if (!card || !img.dataset.grandRarity || img.dataset.grandDecorated) return;
@@ -1216,8 +1195,7 @@ function decorateGrandImage(img) {
     if(img.dataset.grandSheen) card.classList.add('grand-has-sheen');
     if(img.dataset.grandSpell) card.classList.add('grand-has-spell');
     if(img.dataset.grandSheen && img.dataset.grandSpell) card.classList.add('grand-double-effect');
-    // Put the tint ON the item image, not only on its surrounding card.
-    // The independent sheen and spell layers remain visible on dark backgrounds.
+
     const sheenColor = img.dataset.grandSheen;
     const spellColor = img.dataset.grandSpell;
     card.style.setProperty('--grand-sheen-color', sheenColor || 'transparent');
