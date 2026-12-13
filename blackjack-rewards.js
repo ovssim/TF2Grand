@@ -264,7 +264,7 @@ function renderRewardPath(){
     const btn=createElement('button',unlocked&&!got?'reward-claim-btn':'reward-claim-btn disabled',got?'✓ CLAIMED':unlocked?'CLAIM REWARD':`LOCKED · LVL ${n}`);
     btn.type='button';btn.disabled=!unlocked||got||Boolean(box&&!rewardCase);
     btn.onclick=()=>claimReward(n);
-    card.appendChild(btn);frag.appendChild(card);
+    card.appendChild(btn);if(box&&unlocked&&!got&&rewardCase){const quick=createElement('button','reward-claim-btn','QUICK OPEN');quick.type='button';quick.dataset.quick='1';quick.onclick=()=>claimReward(n,true);card.appendChild(quick);}frag.appendChild(card);
   });
   $('reward-milestones').replaceChildren(frag);
 }
@@ -296,7 +296,7 @@ async function showRewardReel(options,winningIndex,heading){
   await new Promise(resolve=>{close.onclick=resolve;});
   overlay.remove();
 }
-async function claimReward(level){
+async function claimReward(level,quick=false){
   if(signedRewardAccount())return siteAlert("Account reward claiming is not yet supported. Your saved progress is preserved.");
   if(!Number.isInteger(level)||level<2||level>500||level>RewardTrack.level||RewardTrack.claimed.includes(level))return;
   const box=isRewardCaseLevel(level),gameCase=box?rewardCaseForLevel(level):null;
@@ -312,7 +312,7 @@ async function claimReward(level){
     saveInventory();
     $('reward-claim-message').textContent=`★ LEVEL ${level} REWARD CASE — ${item.name} (⛃ ${money(item.price)})`;
     saveRewardTrack();refreshEconomy();
-    await showRewardReel([...gameCase.items,item],gameCase.items.length,`LEVEL ${level} · ${gameCase.name}`);
+    if(!quick)await showRewardReel([...gameCase.items,item],gameCase.items.length,`LEVEL ${level} · ${gameCase.name}`);else siteAlert(`LEVEL ${level} · ${item.name}`,'REWARD OPENED');
   }else{
     const bonus=rewardBonusCoins(level);
     coins=fromCents(cents(coins)+cents(bonus));

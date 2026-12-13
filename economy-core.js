@@ -6,7 +6,7 @@ let snapshot=null, token=null, generation=0, pending=false, error='';
 const originals={renderInventory,updateCoins,updateBackpackValue,renderPureBalances};
 const active=()=>!!session();
 const items=()=>active()?(snapshot?[...snapshot.inventory,...snapshot.reservedItems].map(i=>normalizedItem({...i,uid:i.id})):[]):inventory;
-window.TF2GRAND_ECONOMY={items,active,refresh,snapshot:()=>snapshot};
+window.TF2GRAND_ECONOMY={items,active,refresh,snapshot:()=>snapshot,card};
 function text(id,value){const el=$(id);if(el)el.textContent=value;}
 function totals(){const list=items();text('backpack-value',snapshot?'⛃ '+money(list.reduce((n,i)=>n+i.price,0)):'—');text('inventory-count',snapshot?String(list.length):'—');text('inventory-total-label',snapshot?`${list.length} ITEMS`:'ACCOUNT BACKPACK');}
 function wallet(){casePriceLabel();text('coins',snapshot?'⛃ '+money(snapshot.wallet.coins):'⛃ —');const b=$('open-btn');if(b)b.disabled=isSpinning||(typeof CaseBattle!=="undefined"&&CaseBattle.running)||!currentCase||!snapshot||snapshot.wallet.coins<caseCost(currentCase);}
@@ -35,9 +35,10 @@ function guard(e){
    if(typeof handler!=='function'){siteAlert('Account rewards module did not load. Check account-progression.js and reload.');return;}
    if(reward.id==='rakeback-claim')handler('rakeback');
    else if(reward.id==='free-case-claim')handler('free');
-   else {const level=Number(reward.closest('.reward-milestone')?.querySelector('.reward-step')?.textContent.match(/\d+/)?.[0]);if(Number.isInteger(level)&&level>=2&&level<=500)handler('level',level);else siteAlert('Unable to identify reward level. Reload and try again.');}
+   else {const level=Number(reward.closest('.reward-milestone')?.querySelector('.reward-step')?.textContent.match(/\d+/)?.[0]);if(Number.isInteger(level)&&level>=2&&level<=500)handler('level',level,reward.dataset.quick==='1');else siteAlert('Unable to identify reward level. Reload and try again.');}
    return;
  }
+ if(e.target.closest?.('#add-coins-btn,#remove-coins-btn,#admin-give-btn,#admin-give-panel')&&window.TF2GRAND_DEMO_WALLET===true)return;
  if(e.target.closest?.('#open-btn')&&typeof window.TF2GRAND_ACCOUNT_CASES==='function')return;
  if(e.target.closest?.('#upgrader-section')&&typeof window.TF2GRAND_ACCOUNT_UPGRADE==='function')return;
  if(e.target.closest?.('#mines-section,#tower-section'))return;

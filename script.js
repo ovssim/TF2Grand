@@ -1096,59 +1096,6 @@ async function attemptUpgrade(){
   siteAlert(win?`UPGRADE SUCCESS!\nYou won ${rewards.map(item=>item.name).join(' + ')}.`:`UPGRADE FAILED.\nYou lost ⛃ ${money(wager)} in wagered items.`, 'UPGRADER RESULT');
 }
 
-/* ---------- Save backups (does not touch your original case data) ---------- */
-function exportSave() {
-  const backup = {
-    format: 'tf2grand-save', version: 2, exportedAt: new Date().toISOString(),
-    coins, inventory, recentDrops, recentWins, pures, rewardTrack: RewardTrack,
-    rakeback: typeof Rakeback!=='undefined'?Rakeback:null,
-    freeCoinsCase: typeof FreeCoinsCase!=='undefined'?FreeCoinsCase:null
-  };
-  const blob = new Blob([JSON.stringify(backup,null,2)], {type:'application/json'});
-  const link = document.createElement('a');
-  const url = URL.createObjectURL(blob);
-  link.href = url; link.download = `TF2GRAND-backup-${new Date().toISOString().slice(0,10)}.json`;
-  document.body.appendChild(link); link.click(); link.remove();
-  setTimeout(() => URL.revokeObjectURL(url),2000);
-}
-async function importSave(file) {
-  if (!file) return;
-  try {
-    if (file.size > 12*1024*1024) throw new Error('The save is too large.');
-    const data = JSON.parse(await file.text());
-    if (data.format !== 'tf2grand-save' || !Array.isArray(data.inventory) || !Number.isFinite(data.coins) || !data.pures || typeof data.pures !== 'object')
-      throw new Error('This is not a supported TF2GRAND backup.');
-    if (data.inventory.length > 30000 || data.coins < 0 || data.coins > 1e12) throw new Error('Save totals are invalid.');
-    const ok = await siteConfirm(`Restore ${data.inventory.length} items and ⛃ ${money(data.coins)}?\n\nThis will replace the current local coins, backpack, recent drops, and Pure balances.`, 'RESTORE SAVE');
-    if (!ok) return;
-    if (Champion?.battleRunning || Upgrader.upgrading || isFlipping || isSpinning || (typeof Blackjack!=='undefined'&&Blackjack.running) || (typeof CaseBattle!=='undefined'&&CaseBattle.running)) return siteAlert('Finish any running game before restoring a save.');
-    inventory = data.inventory.map(normalizedItem).filter(Boolean);
-    const known = new Set(); inventory.forEach(item => { if (known.has(item.uid)) item.uid=makeItemId(); known.add(item.uid); });
-    recentDrops = (Array.isArray(data.recentDrops) ? data.recentDrops : []).slice(-40).map(normalizedItem).filter(Boolean);
-    recentWins = (Array.isArray(data.recentWins)?data.recentWins:[]).filter(x=>x&&typeof x.mode==='string'&&Number.isFinite(x.at)).slice(-80);
-    localStorage.setItem(RECENT_WINS_KEY,JSON.stringify(recentWins));
-    if(data.rakeback&&typeof data.rakeback==='object'){
-      Rakeback.pendingUnits=Math.max(0,Math.min(1e15,Math.floor(Number(data.rakeback.pendingUnits)||0)));
-      localStorage.setItem(RAKEBACK_STORAGE_KEY,JSON.stringify(Rakeback));
-    }
-    if(data.freeCoinsCase&&typeof data.freeCoinsCase==='object'){
-      FreeCoinsCase.nextAt=Math.max(0,Math.min(Date.now()+86400000,Number(data.freeCoinsCase.nextAt)||0));
-      localStorage.setItem(FREE_CASE_STORAGE_KEY,JSON.stringify(FreeCoinsCase));
-    }
-    updateBonusPanels();
-    coins = fromCents(cents(data.coins));
-    pures = Object.fromEntries(PURE_ORDER.map(id => [id,Math.max(0,Math.min(100000000,Math.floor(Number(data.pures[id])||0)))]));
-    if(data.rewardTrack && typeof data.rewardTrack==='object') {
-      const next=data.rewardTrack;
-      RewardTrack={level:Math.max(1,Math.min(200,Math.floor(Number(next.level)||1))),xp:Math.max(0,Number(next.xp)||0),totalSpent:Math.max(0,Number(next.totalSpent)||0),claimed:Array.isArray(next.claimed)?next.claimed.map(Number).filter(n=>Number.isInteger(n)&&n>=2&&n<=200):[]};
-    } else RewardTrack={level:1,xp:0,totalSpent:0,claimed:[]};
-    saveRewardTrack(); renderRewardPath();
-    Upgrader.selectedWagers=[]; Upgrader.selectedTargets=[];
-    savePures(); renderPureBalances(); refreshEconomy(); renderTarget(); updateUI();
-    siteAlert('Backup restored successfully.');
-  } catch (error) { console.error('Restore failed:',error); siteAlert(`Could not restore save: ${error.message}`); }
-}
-
 /* ---------- Game mode tabs and shareable deep links ---------- */
 function setupGameModeTabs(){
   const buttons=[...document.querySelectorAll('[data-game-tab]')];
@@ -1197,10 +1144,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateCoins(); updateBackpackValue(); renderInventory(); renderTopDrops(); renderPureBalances(); populateCoinflipDropdown();
   loadCases();
 
-  $('export-save-btn').onclick = exportSave;
-  $('import-save-btn').onclick = () => $('import-save-input').click();
-  $('import-save-input').addEventListener('change',e => { const file=e.target.files?.[0]; e.target.value=''; if (file) importSave(file); });
-  $('toggle-inv-btn').onclick = () => siteAlert('This is a free-play simulation, not a real-money gambling site.\n\nCASE ODDS: Every case item has a weight. Its exact probability is weight ÷ sum of all item weights. You can see these odds under Potential Drops.\n\nCOINFLIP: 50% per flip. FishBot prizes have a total virtual value between 75% and 125% of the item wager, with virtual coin remainder when needed.\nUPGRADER: min(100%, wager value × 0.95 ÷ target value × 100). The draggable win-zone position does not change the chance.\nCHAMPION: Random alternating attacks and custom bot wagers.\nBLACKJACK: Four decks, dealer stands on 17.\nCASE BATTLE: Each participant rolls independently with the case weights. Standard: highest value wins, Cursed: lowest value wins. Shared regular splits the total among all players; Shared teams divide the prize among the winning team.\n\nRANDOMNESS: Results use your browser\'s Math.random(). There is no cryptographic commitment, third-party audit, or independently verifiable seed. The project is therefore NOT provably fair.', 'ODDS & FAIRNESS');
+  $('toggle-inv-btn').onclick = () => siteAlert('TF2GRAND is a free-play simulation using virtual items and coins with no cash value. Games use chance-based results; online outcomes are decided by the server. Simulated bots may participate. No real-money deposits or withdrawals.','ABOUT TF2GRAND');
   $('add-coins-btn').onclick = addCoinsAdmin;
   $('remove-coins-btn').onclick = removeCoinsAdmin;
   $('admin-give-btn').onclick = adminGiveItem;
