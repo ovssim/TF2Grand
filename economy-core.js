@@ -22,9 +22,45 @@ renderPureBalances=function(){return active()?pure():originals.renderPureBalance
 function restoreGuest(){const raw=localStorage.getItem('coins');coins=raw===null?20:Number(raw);if(!Number.isFinite(coins)||coins<0)coins=20;pures=loadPures();inventory=(Array.isArray(safeJSON('inventory',[]))?safeJSON('inventory',[]):[]).map(normalizedItem).filter(Boolean);RewardTrack=loadRewardTrack();renderRewardPath();}
 function draw(){renderInventory();if(!Upgrader.upgrading)renderWager();updateBackpackValue();renderPureBalances();if(active())wallet();else originals.updateCoins();const status=$('economy-phase-status');if(status){status.hidden=!active();status.textContent=error||(!snapshot?'Loading account wallet…':'Account inventory · scrapping, Pure conversion, promos and favorites enabled. Vault, profiles and converted games use your account.');}}
 async function refresh(quiet=false){const s=session();if(!s){if(token!==null){generation++;token=null;snapshot=null;pending=false;error='';restoreGuest();draw();}return;}if(token!==s.token){generation++;token=s.token;snapshot=null;pending=false;error='';draw();}if(pending||(window.TF2GRAND_REVEAL_UNTIL||0)>Date.now())return;pending=true;const g=generation;try{const data=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/wallet',{token:s.token});if(g!==generation||session()?.token!==s.token||(window.TF2GRAND_REVEAL_UNTIL||0)>Date.now())return;if(!data.wallet||!Array.isArray(data.inventory)||!Array.isArray(data.reservedItems))throw Error('Invalid balance response');const unchanged=quiet===true&&!error&&snapshot!==null&&JSON.stringify(snapshot)===JSON.stringify(data);snapshot=data;if(unchanged)return;if(data.player?.rewardProgress){RewardTrack=loadRewardTrack(data.player.rewardProgress);renderRewardPath();}error='';draw();window.dispatchEvent(new Event('tf2grand:walletchange'));}catch(e){if(g===generation&&session()?.token===s.token){snapshot=null;error='Account wallet unavailable: '+e.message;draw();}}finally{if(g===generation)pending=false;}}
+// Account bulk scrap. Never let the original guest handler process an account click.
+let bulkPrompt=false;
+async function scrapAccountBackpack(){
+ const s=session();if(!s||mutating||bulkPrompt)return;
+ if(!snapshot||token!==s.token)return siteAlert('Account backpack is loading. Refresh and try again.');
+ if((window.TF2GRAND_REVEAL_UNTIL||0)>Date.now())return siteAlert('Finish the active game animation first.');
+ const selected=snapshot.inventory.filter(i=>!i.favorite&&!i.reserved&&!i.reservedByMatch).map(i=>({id:i.id,cents:Math.round(Number(i.price)*100)}));
+ if(!selected.length)return siteAlert('No unlocked, non-favorite items to scrap.');
+ const total=selected.reduce((sum,i)=>sum+i.cents,0);
+ if(!Number.isSafeInteger(total)||total<0||selected.some(i=>!i.id||!Number.isSafeInteger(i.cents)||i.cents<0))return siteAlert('Invalid backpack values. Refresh and try again.');
+ bulkPrompt=true;let ok;
+ try{ok=await siteConfirm(`Scrap ${selected.length} unlocked items for ⛃ ${money(total/100)}?\n\nFavorites, vault items and reserved items will be kept.`, 'SCRAP BACKPACK');}finally{bulkPrompt=false;}
+ if(!ok||session()?.token!==s.token||mutating)return;
+ if((window.TF2GRAND_REVEAL_UNTIL||0)>Date.now())return siteAlert('Finish the active game animation first.');
+ mutating=true;const button=$('sell-all-btn');if(button)button.disabled=true;
+ let count=0,amount=0, failure=null;
+ try{
+  for(let start=0;start<selected.length;start+=100){
+   if(session()?.token!==s.token)throw Error('Account session changed.');
+   const batch=selected.slice(start,start+100), expectedCents=batch.reduce((sum,i)=>sum+i.cents,0);
+   const result=await window.TF2GRAND_ACCOUNT.api('/api/tf2grand/economy/scrap-batch',{method:'POST',token:s.token,body:{ids:batch.map(i=>i.id),expectedCents,requestId:'bulk-scrap-'+makeItemId()}});
+   if(!result?.success||result.count!==batch.length||result.amountCents!==expectedCents)throw Error('Unexpected scrap response.');
+   count+=result.count;amount+=result.amountCents;
+  }
+ }catch(e){failure=e;}
+ finally{
+  // Invalidate any wallet read started before the sale; it cannot overwrite the fresh result.
+  if(session()?.token===s.token){generation++;pending=false;window.TF2GRAND_PERFORMANCE?.invalidate();try{await refresh();}catch(_){} }
+  mutating=false;if(button)button.disabled=false;
+ }
+ if(session()?.token!==s.token)return;
+ if(failure)siteAlert(`Confirmed scrapped ${count} items for ⛃ ${money(amount/100)}. Stopped: ${failure.message}\nRefresh your backpack before retrying; the last request may have completed.`);
+ else siteAlert(`Scrapped ${count} items for ⛃ ${money(amount/100)}. Favorites and locked items were preserved.`);
+}
 const blocked='#open-btn,#sell-all-btn,#add-coins-btn,#remove-coins-btn,#admin-give-btn,#admin-give-panel,#pure-convert-modal,#rewards-section button,#pure-currency-section button,.game-mode-panel:not(#coinflip-section) button,.game-mode-panel:not(#coinflip-section) input,.game-mode-panel:not(#coinflip-section) select';
 function guard(e){
  if(!active())return;
+ const scrap=e.target.closest?.('#sell-all-btn');
+ if(scrap){if(e.type==='keydown')return;e.preventDefault();e.stopImmediatePropagation();if(e.type==='click'&&!scrap.disabled)scrapAccountBackpack().catch(e=>siteAlert(e.message));return;}
  const reward=e.target.closest?.('#rewards-section .reward-claim-btn,#rewards-section #rakeback-claim,#rewards-section #free-case-claim');
  if(reward){
    if(e.type==='keydown')return; 
