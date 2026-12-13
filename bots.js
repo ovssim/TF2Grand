@@ -1,8 +1,7 @@
 (()=>{
 'use strict';
 const KEY='tf2grand_bot_ledger_v1';
-// EDIT BOT DESCRIPTIONS HERE IN GITHUB. Changes are visible to all visitors.
-// Keep bot names exactly as they appear in AQUATIC_BOTS.
+
 const BOT_DESCRIPTIONS = Object.freeze({
   'FishBot': 'The original fish in the casino. The first Bot, the best bot.',
   'Terry the Lobster': 'Has a taste for gambling, also tastes good. needs some salt though.',
@@ -14,7 +13,7 @@ const BOT_DESCRIPTIONS = Object.freeze({
   'Milk Bags': 'Pretty big win? I love BIG things.',
   '24/7 Painted Hats': 'Selling painted hats! Send me an offer!',
   'Sovi': "I'M NOT GAY!!",
-  'critter': "total bitch.",
+  'critter': "penis.",
   'dog-ino': "Only the real ones know how dastardly prime dogino was. og bot o7",
   'MHS-O': "Money, Hoes, and Spaggheti-o's",
   'FreakyBot': 'This bot has been temporarily muted. Reason: Inappropriate subjects and topics discussed with a certain group of people here.', 
