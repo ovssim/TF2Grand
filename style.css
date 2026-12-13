@@ -1,7 +1,3 @@
-/* ===========================================================
-   TF2GRAND / SUPPLY DEPOT — 2026 visual overhaul
-   No external fonts or CDNs: works on GitHub Pages/offline.
-   =========================================================== */
 :root {
   color-scheme: dark;
   --bg: #11161b;
@@ -38,7 +34,6 @@ img { max-width: 100%; }
 .site-backdrop { position: fixed; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 80% 1%, rgba(255,162,62,.085), transparent 38%), radial-gradient(ellipse at 0% 35%, rgba(76,158,166,.065), transparent 40%), repeating-linear-gradient(90deg, transparent 0 70px, rgba(255,255,255,.009) 70px 71px); }
 .site-shell, .header-inner, .footer-inner { width: min(1320px, calc(100% - 64px)); margin: 0 auto; }
 
-/* Header */
 .site-header { position: sticky; top: 0; z-index: 100; background: rgba(17,22,27,.93); border-bottom: 1px solid #39424a; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .header-inner { display: flex; align-items: center; min-height: 78px; gap: 36px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
@@ -56,7 +51,6 @@ img { max-width: 100%; }
 .notice-dot, .mini-live span { width: 6px; height: 6px; display: inline-block; background: #77dc9f; border-radius: 50%; box-shadow: 0 0 10px #77dc9f; }
 .notice-sep { color: #53606b; }
 
-/* Shared */
 .panel { background: linear-gradient(140deg, #202830 0%, #192026 100%); border: 1px solid var(--panel-edge); border-radius: var(--radius); box-shadow: var(--shadow); }
 .eyebrow { font-size: 11px; font-weight: 900; letter-spacing: 2.6px; color: var(--hot); text-transform: uppercase; }
 .label-caps { font-size: 10px; font-weight: 900; letter-spacing: 2px; color: #b4bfc4; }
@@ -87,7 +81,6 @@ img { max-width: 100%; }
 .empty-state strong { display: block; color: #e1e5e2; margin-bottom: 4px; font-size: 15px; }
 .empty-small { padding: 15px; font-size: 12px; color: var(--muted); text-align: center; }
 
-/* Hero */
 .intro-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(330px,.85fr); gap: 34px; margin-top: 26px; align-items: stretch; }
 .intro-copy { position: relative; padding: 25px 0 14px; }
 .intro-copy:after { content: ''; position: absolute; width: 245px; height: 245px; border: 1px solid rgba(255,179,79,.12); border-radius: 50%; right: 4%; top: 0; pointer-events: none; box-shadow: 0 0 0 37px rgba(255,179,79,.017), 0 0 0 82px rgba(255,179,79,.009); }
@@ -106,7 +99,6 @@ img { max-width: 100%; }
 .wallet-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .wallet-controls .theme-btn { min-height: 40px; white-space: normal; }
 
-/* Case section */
 #case-section { padding: 32px; border-color: #5d4e3b; background: linear-gradient(160deg,#252a2d,#1b2228 67%); }
 .case-toolbar { display: flex; justify-content: flex-start; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid #384149; }
 .toolbar-search-wrap { width: min(390px,65%); }
@@ -168,7 +160,6 @@ img { max-width: 100%; }
 #winner-name.winner-active { animation: fadeWin .5s ease-out; }
 @keyframes fadeWin { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 
-/* Item card quality system */
 .common { --quality-color: #aab0aa; }
 .rare, .vintage { --quality-color: #79baf1; }
 .top { --quality-color: #62e7d9; }
@@ -215,7 +206,6 @@ img { max-width: 100%; }
 .inventory-toolbar .theme-btn { min-height: 42px; }
 #top-drops { grid-template-columns: repeat(auto-fill,minmax(165px,1fr)); }
 
-/* Pure */
 #pure-currency-section { padding: 30px; }
 #pure-currency-section .section-heading { margin-bottom: 21px; }
 .pure-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
@@ -226,7 +216,6 @@ img { max-width: 100%; }
 .pure-balance-actions { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 5px; }
 .pure-balance-actions button { flex: 1; min-width: 0; font-size: 10px; padding: 9px 5px; }
 
-/* Games */
 .games-grid { display: grid; grid-template-columns: minmax(300px,.78fr) minmax(0,1.22fr); gap: 16px; align-items: start; }
 .game-card { padding: 24px; }
 .game-card-head { display: flex; align-items: center; justify-content: space-between; }
@@ -266,7 +255,6 @@ img { max-width: 100%; }
 #chance-bar { background: #46525a; height: 6px; border-radius: 5px; margin-bottom: 13px; overflow: hidden; }
 #chance-fill { height: 100%; width: 0%; background: var(--hot); transition: width .2s; }
 
-/* Champion */
 .champion-section { padding: 30px; }
 .champion-layout { display: grid; grid-template-columns: 1fr .85fr; gap: 18px; }
 .champion-wager-box, .champion-preview { border-radius: 9px; background: #151e25; border: 1px solid #43515a; padding: 20px; min-width: 0; }
@@ -336,7 +324,6 @@ img { max-width: 100%; }
 .champion-winning-entry small { display: block; font-size: 11px; color: var(--hot); }
 #champion-close-result { max-width: 240px; margin: 20px auto 0; }
 
-/* Modals & trade shop */
 .overlay, #site-popup-root { position: fixed; inset: 0; z-index: 500; background: rgba(7,12,16,.84); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .overlay-card, #site-popup-box { position: relative; width: min(490px,100%); max-height: 92dvh; overflow-y: auto; background: #1b252c; border: 1px solid #66737b; border-top: 4px solid var(--hot); border-radius: 11px; box-shadow: 0 30px 90px #000b; padding: 26px; }
 .overlay-card h2, #site-popup-title { font: 31px var(--font-display); letter-spacing: .7px; margin: 0 25px 12px 0; }
@@ -361,14 +348,12 @@ img { max-width: 100%; }
 #pure-convert-options { display: grid; gap: 8px; }
 .pure-convert-option { padding: 12px; color: #f2f2ed; background: #293841; border: 1px solid #52616a; border-radius: 6px; }
 
-/* Footer */
 .site-footer { border-top: 1px solid #38464d; margin-top: 80px; padding: 35px 0; background: #10171c; }
 .footer-inner { display: grid; grid-template-columns: .7fr 1fr; gap: 40px; }
 .footer-brand { font: 24px var(--font-display); color: var(--hot); }
 .footer-inner p { margin: 7px 0 0; font-size: 11px; line-height: 1.75; color: #8fa0a7; }
 .footer-disclaimer strong { font-size: 10px; color: #bcc7c5; letter-spacing: 1px; }
 
-/* Mobile and accessibility */
 @media (max-width: 1120px) {
   .header-inner { gap: 15px; }
   .nav-links { gap: 0; margin-left: 0; }
@@ -460,11 +445,6 @@ img { max-width: 100%; }
   #spinner-strip { transition-duration: .01ms !important; }
 }
 
-/* ==============================================================
-   TF2GRAND — DUEL / UPGRADE / CHAMPION MODES (2026 UI REFRESH)
-   =============================================================== */
-
-/* Single active game at a time; the champion section lives in these tabs. */
 #games-section { scroll-margin-top: 110px; }
 .mode-switcher { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:22px 0 14px; padding:6px; border-radius:14px; background:#10151c; border:1px solid #3a424a; }
 .mode-tab { min-width:0; border:1px solid transparent; background:transparent; color:#98a4ad; border-radius:10px; padding:14px 15px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:9px; font:21px var(--font-display); letter-spacing:1px; transition:background .16s,border-color .16s,color .16s; }
@@ -481,7 +461,6 @@ img { max-width: 100%; }
 .game-mode-header p { max-width:760px; color:#a5b0b6; margin:0; font-size:13px; line-height:1.65; }
 .game-mode-header .game-tag { flex-shrink:0; margin-top:5px; }
 
-/* COINFLIP: physical 3-D coin, balanced player and FishBot stake panels. */
 .coinflip-arena { display:grid; grid-template-columns:minmax(0,1fr) minmax(185px,.66fr) minmax(0,1fr); gap:13px; min-height:470px; }
 .coinflip-combatant { display:flex; flex-direction:column; align-items:center; min-width:0; padding:23px 15px 18px; background:radial-gradient(ellipse at 50% 20%,rgba(243,169,84,.09),transparent 58%),#141920; border:1px solid #3b4550; border-radius:15px; }
 .bot-combatant { background:radial-gradient(ellipse at 50% 20%,rgba(101,169,236,.12),transparent 58%),#141920; }
@@ -530,7 +509,6 @@ img { max-width: 100%; }
 .duel-inventory-check { position:absolute; right:7px; top:5px; background:#27323d; display:grid;place-items:center; width:20px;height:20px;border-radius:50%;color:var(--hot);font-weight:900; }
 .duel-inventory-item.selected .duel-inventory-check { background:var(--hot); color:#181b1d; }
 
-/* UPGRADER: adjustable conic win zone with pointer tracing real landing. */
 .upgrade-stage { display:grid; grid-template-columns:minmax(0,1fr) minmax(250px,320px) minmax(0,1fr); gap:15px; align-items:stretch; margin:10px 0 14px; }
 .upgrade-stage-side { background:radial-gradient(ellipse at center,rgba(255,161,61,.07),transparent 80%),#131a21; border:1px solid #38444b; border-radius:17px; min-width:0; padding:19px 17px; display:flex;flex-direction:column; }
 .stage-meta { display:flex;justify-content:space-between;gap:5px;color:#acb8bf;font-size:11px;letter-spacing:1px;font-weight:900; }
@@ -574,7 +552,6 @@ img { max-width: 100%; }
 #upgrader-section .upgrade-item-name { display:block;flex:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;font-size:11px; }
 #upgrader-section .upgrade-item-price { flex:0 0 auto;color:#ffba6f;font-size:12px;font-weight:900; }
 
-/* CHAMPION: health-ring scoreboard and a separate stake gallery. */
 #games-section .champion-section { background:linear-gradient(140deg,#1b2028,#141b22); }
 #games-section .champion-section .section-heading { border-bottom:1px solid #3d4951;padding-bottom:17px;margin-bottom:22px; }
 .arena-stage { display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.85fr) minmax(0,1fr);gap:14px;align-items:stretch; }
@@ -688,9 +665,6 @@ img { max-width: 100%; }
  .coinflip-ring,.upgrade-circle { animation:none; }
 }
 
-/* ============================================================
-   TF2GRAND — SCARLET / BLACK REWARD + BLACKJACK + BATTLE THEME
-   ============================================================ */
 :root {
   --bg:#0e0c10; --bg-2:#141015; --panel:#1a161c; --panel-2:#261e24;
   --panel-edge:#49343e; --text:#faf6f7; --muted:#b9a9b0; --faint:#877882;
@@ -737,7 +711,7 @@ body { background: #0c0a0e; }
 .item-card,.inv-item,.top-drop{background:linear-gradient(148deg,#2c2029,#18141b 83%);border:1px solid color-mix(in srgb,var(--quality-color) 74%,#4a2f39);border-top:4px solid var(--quality-color);box-shadow:inset 0 8px 23px color-mix(in srgb,var(--quality-color) 9%,transparent),0 6px 23px #0003;}
 .item-card:hover,.inv-item:hover,.top-drop:hover{box-shadow:0 0 0 1px var(--quality-color),0 9px 24px #0009;}
 .spinner-item,.duel-stake-item,.duel-inventory-item,.upgrade-item,.arena-stake-item {border-top-color:var(--quality-color,#9ba1ac);}
-/* Razor-red poker chip, entirely CSS; no extra image file to manage. */
+
 .poker-chip-mark{position:relative!important;border:4px dashed #ffe5e8!important;border-radius:50%!important;width:47px!important;height:47px!important;transform:rotate(-16deg)!important;box-shadow:0 0 0 3px #6d152b,0 3px 12px #0009!important;background:repeating-conic-gradient(#ff465b 0deg 32deg,#7e1d31 32deg 45deg)!important;}
 .poker-chip-mark .chip-inner{width:32px;height:32px;display:grid;place-items:center;background:radial-gradient(circle,#321520,#1b0e15);border:2px solid #ffb5bd;border-radius:50%;color:white;font:700 12px var(--font-ui);letter-spacing:-.7px;box-shadow:inset 0 0 9px #ff3f5945;}
 .poker-chip-mark .chip-inner span{color:#ff8392;}
@@ -747,7 +721,6 @@ body { background: #0c0a0e; }
 .mode-tab:hover{background:#38232f;}
 .mode-tab.active{background:linear-gradient(135deg,#542333,#2a1821);border-color:#a74459;color:#ffa7af;box-shadow:inset 0 -3px 0 #ff5f72;}
 
-/* Reward Pathway */
 .rewards-section{padding:29px 32px;margin-top:44px;}
 .reward-summary{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(165px,.3fr);gap:21px;align-items:center;background:#140f17;border:1px solid #593443;border-radius:14px;padding:21px 23px;}
 .reward-level-disc{width:105px;height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 45% 25%,#7e3248,#2d1522 72%);border:5px double #ff6880;box-shadow:0 0 0 7px #ff536014,0 0 24px #ff44582b;}
@@ -782,7 +755,6 @@ body { background: #0c0a0e; }
 .reward-claim-message{margin-top:13px;color:#c4aab4;font-size:12px;}
 .reward-leveled{color:#ffcad2;}
 
-/* Blackjack */
 .blackjack-mode{min-height:500px;}
 .bj-suit{color:#ff8797;}
 .blackjack-table{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,.8fr);gap:17px;}
@@ -822,7 +794,6 @@ body { background: #0c0a0e; }
 .bj-inventory-panel .wager-side-head p{color:#9a8690;font-size:11px;margin:4px 0;}
 .blackjack-mode.bj-win .bj-center-status{color:#a1f4cb;}.blackjack-mode.bj-loss .bj-center-status{color:#ff9ca9;}
 
-/* Case Battles */
 .cb-setup{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(300px,1.1fr);gap:16px;}
 .cb-options,.cb-case-builder,.cb-lineup-builder{border:1px solid #5b3747;background:linear-gradient(155deg,#241820,#151117);border-radius:13px;padding:18px;min-width:0;}
 .cb-options-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid #553340;margin-bottom:14px;}
@@ -920,7 +891,7 @@ body { background: #0c0a0e; }
 .cb-result-stat span{display:block;color:#cbb1bd;font-size:9px;font-weight:900;letter-spacing:.7px;}
 .cb-result-stat strong{display:block;font:23px var(--font-display);color:#fff;white-space:nowrap;}
 .cb-running-note{font-size:10px;line-height:1.65;color:#9d8391;margin:12px 0 0;}
-/* Dynamic rarity borders for all new game tiles. */
+
 :is(.duel-stake-item,.duel-inventory-item,.upgrade-item,.arena-stake-item,.cb-reel-item).common{--quality-color:#adb0b9;}
 :is(.duel-stake-item,.duel-inventory-item,.upgrade-item,.arena-stake-item,.cb-reel-item).rare,
 :is(.duel-stake-item,.duel-inventory-item,.upgrade-item,.arena-stake-item,.cb-reel-item).vintage{--quality-color:#71b6ff;}
@@ -1002,10 +973,6 @@ body { background: #0c0a0e; }
   #cb-progress-fill,.reward-progress-track>div{transition:none;}
 }
 
-/* =======================================================================
-   TF2GRAND — MULTI-MODE COLORS, RARITY GEMS, FREE COIN CASE, RAKEBACK
-   ======================================================================= */
-/* Each tab and its mode share a unique accent, instead of site-wide scarlet. */
 .mode-tab[data-game-tab="coinflip"], #coinflip-section {--mode-accent:#53d4d3;--mode-shadow:#2ab7b6;}
 .mode-tab[data-game-tab="upgrader"], #upgrader-section {--mode-accent:#b69bff;--mode-shadow:#8f60ed;}
 .mode-tab[data-game-tab="blackjack"], #blackjack-section {--mode-accent:#ffcb77;--mode-shadow:#d9953c;}
@@ -1029,8 +996,6 @@ body { background: #0c0a0e; }
 #blackjack-section .bj-center-status{color:var(--mode-accent);}
 #champion-section .arena-hp-progress{stroke:var(--mode-accent);}
 
-/* Kunai coin. The vertical rise and fall happen while the rotation runs.
-   The total time is approximately the previous 2.3–3.3s flip duration. */
 #coin-container{position:relative;transform:translateY(0);will-change:transform;}
 #coin-container.coin-airborne{animation:tf2CoinAir 2950ms linear both;}
 #coin-container.coin-settled{animation:tf2CoinLand 230ms ease-out both;}
@@ -1057,7 +1022,6 @@ body { background: #0c0a0e; }
 }
 @media(prefers-reduced-motion:reduce){#coin-container.coin-airborne,#coin-container.coin-settled{animation:none;}}
 
-/* Grade-aware hexagon icon treatment, inspired by item-card example. */
 .common{--quality-color:#acb2b8;}.rare,.vintage{--quality-color:#65bbff;}.top{--quality-color:#66eee4;}
 .voro{--quality-color:#ff8ec8;}.strange{--quality-color:#ffa64d;}.unusual,.mythical{--quality-color:#ff63d9;}
 .legendary{--quality-color:#f1cd62;}.genuine{--quality-color:#74d386;}.collector{--quality-color:#ff555f;}
@@ -1071,7 +1035,7 @@ body { background: #0c0a0e; }
 .item-card .rarity-gem{position:absolute;top:8px;right:8px;z-index:4;display:grid;place-items:center;border-radius:50%;width:19px;height:19px;font-size:10px;color:#1a1320;background:var(--quality-color);box-shadow:0 0 0 2px #161018,0 0 12px color-mix(in srgb,var(--quality-color) 55%,transparent);}
 .item-card .quality-tag{color:var(--quality-color);}
 .item-card-meta b{color:#ffeaf4;}
-/* Wager pickers, reels, shop, and prizes inherit their item-specific rarity. */
+
 :is(.duel-stake-item,.duel-inventory-item,.upgrade-item,.upgrade-preview-item,.spinner-item,.cb-reel-item,.cb-history-chip,.cb-latest,.arena-stake-item,.champion-wager-item,.champion-bot-entry,.admin-give-item){position:relative;--quality-color:#aab0b6;border-color:color-mix(in srgb,var(--quality-color) 48%,#463441);border-top:3px solid var(--quality-color);}
 :is(.duel-stake-item,.duel-inventory-item,.upgrade-item,.upgrade-preview-item,.spinner-item,.cb-reel-item,.cb-history-chip,.cb-latest,.arena-stake-item,.champion-wager-item,.champion-bot-entry,.admin-give-item).rare,
 :is(.duel-stake-item,.duel-inventory-item,.upgrade-item,.upgrade-preview-item,.spinner-item,.cb-reel-item,.cb-history-chip,.cb-latest,.arena-stake-item,.champion-wager-item,.champion-bot-entry,.admin-give-item).vintage{--quality-color:#65bbff;}
@@ -1092,7 +1056,7 @@ body { background: #0c0a0e; }
 .recent-win-card .win-extra{font-size:9px;margin-top:6px;color:#d8b4c3;line-height:1.5;}
 .recent-win-card .win-coins-glyph{color:#ffd578;position:relative;z-index:1;font:75px var(--font-display);filter:drop-shadow(0 3px 8px #ffbc7133);}
 .item-card.coins-win{--quality-color:#ffcb77;}
-/* Reward additions */
+
 .rewards-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 24px;}
 .rewards-extra-panel{display:flex;flex-direction:column;align-items:flex-start;position:relative;min-width:0;overflow:hidden;padding:23px;background:radial-gradient(circle at 95% 0%,#f14c7030,transparent 55%),linear-gradient(150deg,#231723,#141017);border:1px solid #78435e;border-radius:14px;box-shadow:inset 0 3px 0 #ff678026;}
 .rewards-extra-panel h3{font:clamp(24px,2.6vw,35px) var(--font-display);margin:7px 0 4px;letter-spacing:1px;}
@@ -1113,14 +1077,11 @@ body { background: #0c0a0e; }
 @media(max-width:680px){.rewards-extra-grid{grid-template-columns:1fr;}.rewards-extra-panel{padding:18px;}.free-case-panel .free-case-coin{width:64px;height:64px;font-size:31px;right:15px;top:21px;}.rewards-extra-panel .extra-big-amount{font-size:32px;}}
 @media(prefers-reduced-motion:reduce){#free-case-result.free-rolling{animation:none;}}
 
-/* Replay layout on smaller screens. */
 #casebattle-section .cb-start-row{flex-wrap:wrap;gap:10px;}
 #casebattle-section .cb-start-row .cb-replay-setup{flex:1 1 195px;}
 #casebattle-section #cb-result .cb-replay-btn{margin:10px 0 0 10px;}
 @media(max-width:550px){#casebattle-section #cb-result .cb-replay-btn{display:flex;margin:10px auto 0;}}
 
-
-/* Reward reels and consistent result dialogs — 2026 update */
 #site-popup-box {background:radial-gradient(ellipse at 50% 0%,#793e5a42,transparent 65%),linear-gradient(145deg,#2a1b2b,#15131c);border:1px solid #87536c;border-top:4px solid #f17aa2;border-radius:18px;box-shadow:0 28px 90px #000d,0 0 40px #e44f7920;text-align:center;padding:30px 25px;}
 #site-popup-box[data-kind="win"] {border-top-color:#f4c36b;background:radial-gradient(ellipse at 50% 0%,#c38b3d36,transparent 65%),linear-gradient(145deg,#2b2321,#15131c);}
 #site-popup-box[data-kind="loss"] {border-top-color:#e65b70;}
@@ -1151,7 +1112,6 @@ body { background: #0c0a0e; }
 .reward-reel-done:disabled{opacity:.4;cursor:wait;}
 @media(max-width:520px){.reward-reel-dialog{padding:24px 12px 20px}.reward-reel-window{height:135px}.reward-reel-tile{height:114px;flex-basis:106px}.reward-reel-image{width:86px;height:79px}.reward-reel-tile .reward-reel-symbol{width:60px;height:60px;font-size:33px}}
 
-/* Unified rarity palette: use the existing backpack colors in every item pool. */
 :is(.item-card,.inv-item,.top-drop,.duel-stake-item,.duel-inventory-item,.upgrade-item,.upgrade-preview-item,.spinner-item,.cb-reel-item,.cb-history-chip,.cb-latest,.arena-stake-item,.champion-wager-item,.champion-bot-entry,.admin-give-item,.reward-reel-tile).common { --quality-color: #aab0aa; }
 :is(.item-card,.inv-item,.top-drop,.duel-stake-item,.duel-inventory-item,.upgrade-item,.upgrade-preview-item,.spinner-item,.cb-reel-item,.cb-history-chip,.cb-latest,.arena-stake-item,.champion-wager-item,.champion-bot-entry,.admin-give-item,.reward-reel-tile).rare { --quality-color: #79baf1; }
 :is(.item-card,.inv-item,.top-drop,.duel-stake-item,.duel-inventory-item,.upgrade-item,.upgrade-preview-item,.spinner-item,.cb-reel-item,.cb-history-chip,.cb-latest,.arena-stake-item,.champion-wager-item,.champion-bot-entry,.admin-give-item,.reward-reel-tile).vintage { --quality-color: #79baf1; }
@@ -1174,7 +1134,6 @@ body { background: #0c0a0e; }
 :is(.item-card,.inv-item,.top-drop,.duel-stake-item,.duel-inventory-item,.upgrade-item,.upgrade-preview-item,.spinner-item,.cb-reel-item,.cb-history-chip,.cb-latest,.arena-stake-item,.champion-wager-item,.champion-bot-entry,.admin-give-item,.reward-reel-tile):is(.common,.rare,.vintage,.top,.voro,.strange,.unusual,.mythical,.legendary,.genuine,.collector,.haunted,.pure).selected { outline: 2px solid #ffbb6e; outline-offset: -5px; }
 :is(.item-card,.inv-item,.top-drop,.duel-stake-item,.duel-inventory-item,.upgrade-item,.upgrade-preview-item,.spinner-item,.cb-reel-item,.cb-history-chip,.cb-latest,.arena-stake-item,.champion-wager-item,.champion-bot-entry,.admin-give-item,.reward-reel-tile):is(.common,.rare,.vintage,.top,.voro,.strange,.unusual,.mythical,.legendary,.genuine,.collector,.haunted,.pure) :is(.upgrade-item-name,.duel-stake-name,.duel-inventory-name,.admin-give-info .name,.item-card-name) { color: var(--quality-color); }
 
-/* Grand hex art: explicit per-image rarity, including high-specificity upgrader rules. */
 html body .grand-rarity-card, html body #upgrader-section .upgrade-item.grand-rarity-card {
  position:relative; --quality-color:var(--grand-rarity); border:1px solid #393239 !important;
  background:radial-gradient(ellipse at 50% 83%,color-mix(in srgb,var(--grand-rarity) 24%,transparent),transparent 83%),#1b191d !important;
@@ -1187,7 +1146,6 @@ html body img[data-grand-rarity] {background-image:var(--grand-hex) !important;b
 .grand-rarity-card .grand-paint {position:absolute;top:8px;right:8px;width:21px;height:21px;z-index:5;pointer-events:none;filter:drop-shadow(0 1px 2px #000);clip-path:polygon(49% 0,55% 28%,69% 7%,67% 35%,91% 20%,79% 43%,100% 50%,78% 57%,92% 80%,65% 69%,67% 100%,49% 77%,30% 94%,34% 70%,8% 85%,23% 58%,0 49%,27% 42%,8% 22%,35% 33%,30% 5%,44% 27%);}
 .grand-rarity-card.selected .grand-paint {right:29px;}
 
-/* Promo-code redemption panel */
 .promo-section { padding: 26px 30px; }
 .promo-redeem-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 11px; max-width: 720px; }
 .promo-redeem-row .site-input { min-height: 48px; font-weight: 900; letter-spacing: 1.5px; }
@@ -1201,8 +1159,6 @@ html body img[data-grand-rarity] {background-image:var(--grand-hex) !important;b
   .promo-redeem-row .cta-btn { width: 100%; }
 }
 
-
-/* Crash mode */
 .crash-panel { grid-column: 1 / -1; padding: clamp(18px, 3vw, 32px); }
 .crash-panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 18px; }
 .crash-panel-heading h3 { margin: 7px 0 8px; font: clamp(34px, 4vw, 48px)/1 var(--font-display); letter-spacing: 1px; }
@@ -1244,8 +1200,6 @@ html body img[data-grand-rarity] {background-image:var(--grand-hex) !important;b
   .crash-readout { inset: 13px 10px auto; }
 }
 
-
-/* Crash graph enlargement and independent round tempo */
 #crash-section .crash-stage { min-height: 455px; }
 #crash-section .crash-graph { width: 100%; height: clamp(380px, 42vw, 520px); min-height: 380px; }
 #crash-section .crash-readout { inset: 23px 18px auto; }
@@ -1255,7 +1209,6 @@ html body img[data-grand-rarity] {background-image:var(--grand-hex) !important;b
   #crash-section .crash-readout { inset: 14px 10px auto; }
 }
 
-/* Dashboard wallet viewer (the global header remains at its original position). */
 .grand-dashboard-balance {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px;
   margin: 14px 0 20px; padding: 15px 20px;
@@ -1273,8 +1226,6 @@ html body img[data-grand-rarity] {background-image:var(--grand-hex) !important;b
 .grand-profile-content > #promo-section.grand-profile-hidden { display: none !important; }
 .grand-profile-content > #promo-section:not(.grand-profile-hidden) { display: block !important; }
 
-
-/* Dashboard Home promo redemption: visible without opening another section. */
 .grand-dashboard-promo {
   display: grid; grid-template-columns: minmax(220px,.8fr) minmax(0,1.2fr);
   align-items: center; gap: 20px; margin: 0 0 22px; padding: 20px 22px;
