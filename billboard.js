@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+ function mountBillboard() {
   const home = document.querySelector('.grand-home');
   if (!home || home.querySelector('.grand-billboard')) return;
 
@@ -57,4 +58,10 @@
   if (balance) balance.before(billboard);
   else if (header) header.after(billboard);
   else home.prepend(billboard);
+ }
+ // Deferred scripts can execute before the dashboard creates its Home section.
+ mountBillboard();
+ if (document.readyState !== "complete") {
+   document.addEventListener("DOMContentLoaded", mountBillboard, { once: true });
+ }
 })();
