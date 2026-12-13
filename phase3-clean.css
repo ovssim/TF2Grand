@@ -1,4 +1,3 @@
-/* TF2GRAND visual refresh: loaded last; preserves rarity and game accents. */
 :root{--grand-surface:#19191e;--grand-edge:#34343e;--grand-muted:#a5a5b0;}
 body .panel{border-radius:14px;box-shadow:0 8px 24px #0003;}
 body .game-mode-panel{background:linear-gradient(150deg,color-mix(in srgb,var(--mode-accent,#a7a7b0) 7%,#202027),#15151a 65%);border:1px solid color-mix(in srgb,var(--mode-accent,#a7a7b0) 30%,#34343e);}
