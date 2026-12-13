@@ -1,4 +1,3 @@
-/* TF2GRAND account dialog and header control */
 .grand-account-open {
   flex: 0 0 auto;
   align-self: center;
@@ -20,7 +19,6 @@
 .grand-account-open:hover { border-color: #d2a65e; background: #3b2b20; }
 .grand-account-open[data-signed-in="true"] { color: #9ce0b1; border-color: #46694f; background: #1d2b24; }
 
-/* Keep the wallet and signed-in username grouped at the far right of the header. */
 .header-account-tools {
   display: flex;
   align-items: center;
