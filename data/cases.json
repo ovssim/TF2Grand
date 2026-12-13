@@ -728,9 +728,30 @@
         { "name": "Collector's Rocket Jumper", "rarity": "collector", "price": 1050.00, "weight": 1000, "image": "images/items/rocketjumper.png" }
       ]
     },
+    {
+  "id": "snowdown",
+  "name": "Snowdown (Medium)",
+  "price": 40.70,
+  "image": "images/cases/new_casestf2easy_cases_snowdown_min.webp",
+  "items": [
+    {  "name": "Spy-Cicle", "rarity": "legendary", "price": 0.01, "weight": 100, "image": "images/items/b002.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Snowcapped", "rarity": "legendary", "price": 0.09, "weight": 200, "image": "images/items/b003.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Strange Snow Merc", "rarity": "strange", "price": 0.12, "weight": 400, "image": "images/items/b004.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Pyro The Flamedeer", "rarity": "legendary", "price": 1.68, "weight": 800, "image": "images/items/b005.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Amethyst Winds Taunt: Skating Scorcher", "rarity": "mythical", "price": 6.09, "weight": 2500, "image": "images/items/b001.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Strange Boarder's Beanie", "rarity": "strange", "price": 18.13, "weight": 38500, "image": "images/items/b006.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Blizzardy Storm Blizzardy Bonnet", "rarity": "mythical", "price": 43.20, "weight": 41500, "image": "images/items/b007.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Frosty Silver Taunt: Boston Boarder", "rarity": "mythical", "price": 66.40, "weight": 9400, "image": "images/items/b008.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Ghosts of Smissmas Time Arctic Mole", "rarity": "mythical", "price": 70.53, "weight": 4100, "image": "images/items/b009.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Collector's Spy-Cicle", "rarity": "collector", "price": 78.34, "weight": 1750, "image": "images/items/b002.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Winter Spirit Taunt: Skating Scorcher", "rarity": "mythical", "price": 106.98, "weight": 640, "image": "images/items/b010.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Ocean Swirl Reindoonibeanie", "rarity": "mythical", "price": 270, "weight": 86, "image": "images/items/b011.webp", "paint": "", "spell": "", "sheen": "" },
+    {  "name": "Frozen Fractals Chill Chullo", "rarity": "mythical", "price": 423, "weight": 24, "image": "images/items/b012.webp", "paint": "", "spell": "", "sheen": "" }
+  ]
+},
      {
   "id": "searav",
-  "name": "Searavioli",
+  "name": "✵ Searavioli (Medium)",
   "price": 53.85,
   "image": "images/cases/81666E01-1FC3-4F4A-83EC-7518542DACCF.png",
   "items": [
@@ -923,7 +944,7 @@
     },
     {
       "id": "jewjuice",
-      "name": "Juicer (High",
+      "name": "Juicer (High)",
       "price": 300.00,
       "image": "images/cases/IMG_0582.webp",
       "items": [
@@ -943,7 +964,7 @@
 
         {
       "id": "moonlight",
-      "name": "✵ Moonlight (Big)",
+      "name": "Moonlight (Big)",
       "price": 650.00,
       "image": "images/cases/moonlight.webp",
       "items": [
@@ -967,7 +988,7 @@
     },
   {
       "id": "highdream",
-      "name": "Highrollers Dream",
+      "name": "Highrollers Dream (High)",
       "price": 844.58,
       "image": "images/cases/IMG_0571.webp",
       "items": [
@@ -994,7 +1015,7 @@
     },
     {
   "id": "sam",
-  "name": "Bobby Mc'Gee",
+  "name": "Bobby Mc'Gee (High)",
   "price": 1085.18,
   "image": "images/cases/Smissmas.webp",
   "items": [
