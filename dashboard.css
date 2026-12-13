@@ -15,7 +15,7 @@ html{--grand-type:system-ui,-apple-system,'Segoe UI',sans-serif}html[data-grand-
 .grand-case-backpack-heading p,.grand-case-backpack-footnote{color:#9da4ad;font-size:13px;margin:0}
 .grand-case-backpack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .grand-case-backpack-grid>.item-card,.grand-case-backpack-grid>.inventory-item{cursor:pointer}
-.grand-case-backpack-grid button{pointer-events:none}
+.grand-case-backpack-grid button{pointer-events:auto}
 .grand-case-backpack-footnote{margin-top:14px}
 @media(max-width:650px){.grand-case-backpack{padding:14px}.grand-case-backpack-heading{align-items:flex-start;flex-direction:column}.grand-case-backpack-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
