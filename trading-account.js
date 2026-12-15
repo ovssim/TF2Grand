@@ -6,7 +6,7 @@
     wallet: null,
     trades: [],
     selectedCreate: {},
-    requested: {}, recipientItems: [], loadedUsername: "",
+    requested: {}, recipientItems: [], loadedUsername: "", recipientSerial: 0, recipientBusy: false, accountKey: null,
     selectedAccept: {},
     activeTrade: null,
     busy: false,
@@ -68,10 +68,10 @@
       options.body = JSON.stringify(body);
     }
     var response;
-    window.TF2GRAND_PERFORMANCE?.invalidate();
+    if (options.method !== "GET") window.TF2GRAND_PERFORMANCE?.invalidate();
     try { response = await fetch(API_ROOT + path, options); }
-    catch (_) { throw new Error('Error.'); }
-    finally { window.TF2GRAND_PERFORMANCE?.invalidate(); }
+    catch (_) { throw new Error('Could not reach the account server. Try again.'); }
+    finally { if (options.method !== "GET") window.TF2GRAND_PERFORMANCE?.invalidate(); }
     var payload = null;
     try { payload = await response.json(); } catch (_) {}
     if (!response.ok) {
@@ -145,7 +145,7 @@
       '  <label class="trade-label" for="trade-recipient">RECIPIENT USERNAME</label><input class="site-input" id="trade-recipient" maxlength="32" autocomplete="off" placeholder="Enter their exact username">',
       '  <div class="trade-picker-heading"><div><strong>YOUR AVAILABLE ITEMS</strong><small>Select the items you want to offer.</small></div><div class="trade-picker-actions"><span id="trade-create-count">0 SELECTED</span><button class="theme-btn" id="trade-inventory-refresh-btn" type="button">↻ REFRESH INVENTORY</button></div></div>',
       '  <div class="trade-item-grid" id="trade-create-inventory"><div class="trade-empty">Sign in to load your PocketBase backpack.</div></div>',
-      '  <button class="theme-btn" id="trade-load-recipient" type="button">LOAD RECIPIENT BACKPACK</button><div class="trade-picker-heading">ITEMS YOU REQUEST (optional)</div><div class="trade-item-grid" id="trade-request-inventory"></div>',
+      '  <button class="theme-btn" id="trade-load-recipient" type="button">LOAD RECIPIENT BACKPACK</button><p id="trade-recipient-status" class="trade-status" role="status" aria-live="polite">Enter a username and load their backpack.</p><div class="trade-picker-heading">ITEMS YOU REQUEST (optional)</div><div class="trade-item-grid" id="trade-request-inventory"></div>',
       '  <div class="trade-create-footer"><div><span>YOUR OFFER</span><strong id="trade-create-total">⛃ 0.00</strong></div><button class="cta-btn" id="trade-send-btn" type="button">SEND TRADE OFFER</button></div>',
       ' </div>',
       ' <div class="trade-panel-card"><div class="trade-panel-title"><div><div class="label-caps">INBOX / OUTBOX</div><h3>TRADE OFFERS</h3></div><button class="theme-btn" id="trade-refresh-btn" type="button">↻ REFRESH</button></div>',
@@ -434,9 +434,24 @@
     state.trades = Array.isArray(results[1].trades) ? results[1].trades : [];
     renderCreateInventory(); renderTradeList(); renderDetail();
   }
-  function clearRequested(){ state.requested={}; state.recipientItems=[]; state.loadedUsername=""; var r=$("trade-request-inventory"); if(r)r.replaceChildren(); updateCreateSummary(); }
+  function accountKey(){ var s=session(); return s && s.record && s.record.id ? String(s.record.id) : null; }
+  function recipientStatus(message,kind){ var n=$("trade-recipient-status"); if(n){n.textContent=message;n.dataset.kind=kind||"info";} }
+  function clearRequested(){ state.recipientSerial++;state.recipientBusy=false;state.requested={}; state.recipientItems=[]; state.loadedUsername=""; var r=$("trade-request-inventory"); if(r)r.replaceChildren(); var b=$("trade-load-recipient");if(b)b.disabled=false;recipientStatus("Enter a username and load their backpack.");updateCreateSummary(); }
   function renderRequested(){ var r=$("trade-request-inventory"); r.replaceChildren(); state.recipientItems.forEach(function(item){r.appendChild(itemCard(item,!!state.requested[item.id],function(){if(state.requested[item.id])delete state.requested[item.id];else if(Object.keys(state.requested).length<20)state.requested[item.id]=true;renderRequested();},false));}); updateCreateSummary(); }
-  async function loadRecipient(){ clearRequested(); var name=$("trade-recipient").value.trim(); if(!name)return; var current=session(); try { var result=await api("/api/tf2grand/trade-backpack/"+encodeURIComponent(name)); if(!session() || !current || session().token!==current.token || $("trade-recipient").value.trim()!==name)return; state.loadedUsername=name; state.recipientItems=result.items||[]; renderRequested(); setStatus("Recipient backpack loaded. Select requested items or leave empty for a gift.","success"); } catch(e){setStatus(e.message,"error");} }
+  async function loadRecipient(){
+    if(state.recipientBusy)return;
+    clearRequested(); var name=$("trade-recipient").value.trim(), owner=accountKey();
+    if(!owner){recipientStatus("Sign in to load another backpack.","error");return;}
+    if(!name){recipientStatus("Enter the recipient's exact username.","error");return;}
+    var serial=state.recipientSerial;state.recipientBusy=true;$("trade-load-recipient").disabled=true;recipientStatus("Loading recipient backpack…");
+    function current(){return serial===state.recipientSerial&&accountKey()===owner&&$("trade-recipient").value.trim()===name;}
+    try {var result=await api("/api/tf2grand/trade-backpack/"+encodeURIComponent(name));if(!current())return;
+      if(!Array.isArray(result.items))throw new Error("Invalid backpack response.");
+      state.loadedUsername=name;state.recipientItems=result.items.filter(canTrade);renderRequested();
+      recipientStatus(state.recipientItems.length ? "Loaded "+state.recipientItems.length+" available items." : "No available items. You can still send a gift.","success");
+    } catch(e){if(current())recipientStatus(e.message+(e.status?" (HTTP "+e.status+")":""),"error");}
+    finally {if(current()){state.recipientBusy=false;$("trade-load-recipient").disabled=false;}}
+  }
   function bind() {
     $("trade-load-recipient").addEventListener("click",loadRecipient);
     $("trade-recipient").addEventListener("input",clearRequested);
@@ -445,7 +460,16 @@
     var refreshInventory = $('trade-inventory-refresh-btn');
     if (refreshInventory) refreshInventory.addEventListener('click', refreshAll);
 
+    window.addEventListener('tf2grand:walletchange',function(){
+      var w=window.TF2GRAND_ECONOMY?.snapshot();if(!accountKey()||!w||!Array.isArray(w.inventory))return;
+      state.wallet=w;var valid=new Set(availableItems().map(function(i){return i.id;}));
+      Object.keys(state.selectedCreate).forEach(function(id){if(!valid.has(id))delete state.selectedCreate[id];});
+      renderCreateInventory();
+    });
     window.addEventListener('tf2grand:accountchange', function () {
+      var key=accountKey();
+      if(key===state.accountKey)return;
+      state.accountKey=key;
       clearRequested();
       state.wallet = null;
       state.trades = [];
@@ -459,6 +483,7 @@
     if (state.initialized) return;
     state.initialized = true;
     injectInterface();
+    state.accountKey=accountKey();
     bind();
     refreshAll();
   }

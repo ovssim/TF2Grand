@@ -21,16 +21,23 @@ function tile(s){const x=createElement('div','ex-wheel '+s.replace(' ','-'),symb
 
 const arcadeSession=()=>window.TF2GRAND_ACCOUNT?.getSession();
 let arcadeToken=null,arcadeGames={},arcadeBusy={},arcadePending={},arcadeSyncAt={},arcadeReady=false,arcadeRouletteSeen=null,arcadeHistory=[],arcadeRollUntil=0;
+let crashPoll=null,crashEpoch=0,crashPollAt=0,crashAccountId=null;
 function arcadeId(){return 'arc-'+makeItemId();}
 async function arcadeRequest(mode,action,extra={}){
  const sess=arcadeSession();if(!sess||arcadeBusy[mode])return;
- const token=sess.token,prev=arcadeGames[mode];arcadeBusy[mode]=true;
+ const isCrash=mode==='crash', polling=isCrash&&action==='status';
+ if(polling&&crashPoll)return;
+ const marker={};if(polling){crashPoll=marker;crashPollAt=Date.now();}else {arcadeBusy[mode]=true;if(isCrash)crashEpoch++;}
+ const epoch=crashEpoch,token=sess.token,prev=arcadeGames[mode];
+ const current=()=>arcadeSession()?.token===token&&(!isCrash||epoch===crashEpoch);
+ if(isCrash&&!polling)arcadeDraw(mode);
  if(action==='start'||action==='bet'){if(!arcadePending[mode])arcadePending[mode]={...extra,requestId:arcadeId(),...(mode==='roulette'?{roundId:prev?.id}:{})};extra=arcadePending[mode];}
- try{const r=await window.TF2GRAND_ACCOUNT.api(mode==='roulette'?'/api/tf2grand/shared':'/api/tf2grand/arcade',{method:'POST',token,body:{mode,action,...extra}});if(arcadeSession()?.token!==token)return;
- if(action!=='status')delete arcadePending[mode];arcadeGames[mode]=r.game?{...r.game,clock:r.serverNow,received:performance.now()}:null;arcadeSyncAt[mode]=Date.now();
+ try{const r=await window.TF2GRAND_ACCOUNT.api(mode==='roulette'?'/api/tf2grand/shared':'/api/tf2grand/arcade',{method:'POST',token,body:{mode,action,...extra}});if(!current())return;
+ if(isCrash){const g=r.game;msg(mode,g?.active?(g.cashedOut?'CASHOUT SECURED · REVEAL CONTINUES':'MULTIPLIER RUNNING · CASH OUT BEFORE IT CRASHES'):g?(g.cashedOut?'ROUND COMPLETE · CASHOUT SECURED':'CRASHED AT '+Number(g.multiplier).toFixed(2)+'×'):'Place a wager to begin.');}
+ if(action!=='status'||(isCrash&&arcadePending.crash?.requestId&&r.game?.id===arcadePending.crash.requestId))delete arcadePending[mode];arcadeGames[mode]=r.game?{...r.game,clock:r.serverNow,received:performance.now()}:null;arcadeSyncAt[mode]=Date.now();
  if(mode==='crash'&&action==='start'&&r.game){crashItems.clear();drawCrashItems();}if(action!=='status'||(prev?.active&&!r.game?.active)||(!prev?.cashedOut&&r.game?.cashedOut)||(mode==='roulette'&&(prev?.phase!==r.game?.phase||prev?.id!==r.game?.id)))window.TF2GRAND_ECONOMY?.refresh();
- }catch(e){if(arcadeSession()?.token===token){msg(mode,e.message+' · refresh or retry');if(e.status&&e.status<500)delete arcadePending[mode];arcadeSyncAt[mode]=Date.now();}}
- finally{if(arcadeSession()?.token===token){arcadeBusy[mode]=false;arcadeDraw(mode);}}
+ }catch(e){if(current()){msg(mode,e.message+' · refresh or retry');if(e.status&&e.status<500&&action!=='status')delete arcadePending[mode];if(!isCrash||arcadeSyncAt.crash)arcadeSyncAt[mode]=Date.now();}}
+ finally{if(polling){if(crashPoll===marker)crashPoll=null;}else if(current())arcadeBusy[mode]=false;if(current())arcadeDraw(mode);}
 }
 function arcadeClock(g){return g.clock+Math.max(0,performance.now()-g.received);}
 function arcadeDraw(mode){if(!arcadeSession()||!arcadeReady)return;const g=arcadeGames[mode],busy=!!arcadeBusy[mode];
@@ -42,20 +49,20 @@ function arcadeDraw(mode){if(!arcadeSession()||!arcadeReady)return;const g=arcad
  }else if(mode==='crash'){
   const round=g?{...g,stake:g.stake/100,multiplier:g.active?Math.min(15,Math.max(1,Math.floor(Math.exp(g.rate*Math.max(0,arcadeClock(g)-g.startedAt)/1000)*100)/100)):g.multiplier}:null;
   updateCrashReadout(round);crashGraph(round,round?.multiplier||1,g?.active?(g.cashedOut?'cashout-running':'running'):g?(g.cashedOut?'crashed-after-cashout':'crashed'):'idle');
-  el('crash-start').disabled=busy||!!g?.active;el('crash-cash').disabled=busy||!g?.active||!!g?.cashedOut;el('crash-bet').disabled=busy||!!g?.active;el('crash-item-list')?.querySelectorAll('input').forEach(c=>c.disabled=busy||!!g?.active);
+  el('crash-start').disabled=busy||!arcadeSyncAt.crash||!!g?.active;el('crash-cash').disabled=busy||!g?.active||!!g?.cashedOut;el('crash-bet').disabled=busy||!!g?.active;el('crash-item-list')?.querySelectorAll('input').forEach(c=>c.disabled=busy||!!g?.active);
   el('crash-round-note').textContent=g?.cashedOut?'Server cashout secured at '+g.cashoutMultiplier.toFixed(2)+'× · paid ⛃ '+fmt(g.payout/100):g?.active?'Live server round · cashout is decided when your request reaches PocketBase.':g?'Crashed at '+g.multiplier.toFixed(2)+'× · wager lost.':'Account round · hidden crash point 1.05×–15×.';
  }else if(mode==='mvm'&&typeof arcadeMissionDraw==='function')arcadeMissionDraw(g,busy);
 }
-function arcadeSync(){if(!arcadeReady)return;const t=arcadeSession()?.token||null;if(t===arcadeToken)return;arcadeToken=t;arcadeGames={};arcadeBusy={};arcadePending={};arcadeSyncAt={};arcadeRouletteSeen=null;arcadeHistory=[];arcadeRollUntil=0;delete el('roulette-history').dataset.key;
+function arcadeSync(){if(!arcadeReady)return;const t=arcadeSession()?.token||null;if(t===arcadeToken)return;arcadeToken=t;crashPoll=null;crashPollAt=0;crashEpoch++;arcadeGames={};arcadeBusy={};arcadePending={};arcadeSyncAt={};arcadeRouletteSeen=null;arcadeHistory=[];arcadeRollUntil=0;delete el('roulette-history').dataset.key;
  if(t){const api=window.TF2GRAND_ACCOUNT.api;Promise.allSettled([api('/api/tf2grand/arcade',{method:'POST',token:t,body:{mode:'roulette',action:'status'}}),api('/api/tf2grand/jackpot',{method:'POST',token:t,body:{action:'status'}})]).then(()=>{if(arcadeSession()?.token===t)window.TF2GRAND_ECONOMY?.refresh();});for(const mode of ['roulette','crash','mvm']){msg(mode,'Loading account round…');arcadeRequest(mode,'status');}}
  else{el('roulette-history').replaceChildren(...history.map(tile));el('roulette-stakes').textContent='No bets placed';delete el('roulette-stakes').dataset.key;updateCrashReadout(crashRound);crashGraph(crashRound,crashRound?.multiplier||1,crashRound?.active?'running':'idle');arcadeMissionDraw?.(mission,false);}}
 let arcadeMissionDraw=null;
 const crashItems=new Set();
 function drawCrashItems(){const box=el('crash-account-items');if(!box)return;box.hidden=!arcadeSession();el('crash-bet').min=box.hidden?'0.01':'0';if(box.hidden){crashItems.clear();return;}const items=(window.TF2GRAND_ECONOMY?.snapshot()?.inventory||[]).filter(i=>!i.favorite&&!i.reserved&&!isPureItem(i));const ids=new Set(items.map(i=>i.id));for(const id of crashItems)if(!ids.has(id))crashItems.delete(id);const list=el('crash-item-list');list.replaceChildren(...items.map(i=>{const l=createElement('label','crash-item-option');const c=document.createElement('input');c.type='checkbox';c.checked=crashItems.has(i.id);c.disabled=!!arcadeGames.crash?.active||!!arcadeBusy.crash;c.onchange=()=>{c.checked?crashItems.add(i.id):crashItems.delete(i.id);el('crash-item-total').textContent='Item stake: ⛃ '+fmt(items.filter(v=>crashItems.has(v.id)).reduce((a,v)=>a+Number(v.price),0));};l.append(c,itemImage(i),createElement('span','',i.name+' · ⛃ '+fmt(i.price)));return l;}));el('crash-item-total').textContent='Item stake: ⛃ '+fmt(items.filter(v=>crashItems.has(v.id)).reduce((a,v)=>a+Number(v.price),0));}
-window.addEventListener('tf2grand:accountchange',()=>{crashItems.clear();drawCrashItems();});
+window.addEventListener('tf2grand:accountchange',()=>{const id=arcadeSession()?.record?.id||null;if(id!==crashAccountId){crashAccountId=id;crashItems.clear();drawCrashItems();}});
 window.addEventListener('tf2grand:walletchange',()=>{drawCrashItems();if(arcadeSession())jpInventory();});
 window.addEventListener('tf2grand:accountchange',arcadeSync);
-setInterval(()=>{if(!arcadeReady||!arcadeSession())return;for(const mode of ['roulette','crash','mvm']){const g=arcadeGames[mode],visible=!el(mode+'-section')?.hidden&&el(mode+'-section')?.getClientRects().length;if(visible)arcadeDraw(mode);const period=mode==='crash'?350:mode==='roulette'?700:3000;if((visible||(mode==='roulette'?g?.bets?.some(b=>b.you):g?.active))&&!arcadeBusy[mode]&&Date.now()-(arcadeSyncAt[mode]||0)>period)arcadeRequest(mode,'status');}},100);
+setInterval(()=>{if(!arcadeReady||!arcadeSession())return;for(const mode of ['roulette','crash','mvm']){const g=arcadeGames[mode],visible=!el(mode+'-section')?.hidden&&el(mode+'-section')?.getClientRects().length;if(visible)arcadeDraw(mode);const period=mode==='crash'?(g?.active&&visible?350:g?.active?1000:2000):mode==='roulette'?700:3000;if((visible||(mode==='roulette'?g?.bets?.some(b=>b.you):g?.active))&&!arcadeBusy[mode]&&Date.now()-Math.max(arcadeSyncAt[mode]||0,mode==='crash'?crashPollAt:0)>period)arcadeRequest(mode,'status');}},100);
 
 function roulette(){el('roulette-body').innerHTML=`<div class="ex-hero"><span>NEXT ROLL</span><strong id="roulette-clock">20.0s</strong><progress id="roulette-progress" max="20" value="20"></progress></div><div class="ex-history" id="roulette-history"></div><div class="ex-reel"><div id="roulette-reel"></div><i></i></div>${bet('roulette')}<div class="ex-actions roulette-options" id="roulette-options"></div><div id="roulette-stakes" class="ex-summary">No bets placed</div>`;
 const opts=[['red','Red',2],['black','Black',2],['green','Green',48]];
@@ -277,9 +284,9 @@ function crashGraph(round,multiplier,state='running'){
 }
 function updateCrashReadout(round){
   const multiplier=round?.multiplier||1;
-  const payout=round?fromCents(Math.floor(cents(round.stake)*multiplier+1e-8)):0;
+  const payout=round?(round.cashedOut?(arcadeSession()?round.payout/100:round.payout):!round.active?0:fromCents(Math.floor(cents(round.stake)*multiplier+1e-8))):0;
   el('crash-multiplier').textContent=multiplier.toFixed(2)+'×';
-  el('crash-payout').textContent=round?`Cashout value · ⛃ ${fmt(payout)}`:'Cashout value · ⛃ 0.00';
+  el('crash-payout').textContent=round?`${round.cashedOut?'Secured payout':'Cashout value'} · ⛃ ${fmt(payout)}`:'Cashout value · ⛃ 0.00';
   el('crash-start').disabled=Boolean(round?.active);
   el('crash-cash').disabled=!round?.active||Boolean(round?.cashedOut);
   el('crash-bet').disabled=Boolean(round?.active);
@@ -333,7 +340,7 @@ function crashTick(now){
   crashFrame=requestAnimationFrame(crashTick);
 }
 function startCrash(){
-  if(arcadeSession()){arcadeRequest('crash','start',{stake:cents(wager('crash')),itemIds:[...crashItems]});return;}
+  if(arcadeSession()){if(!arcadeSyncAt.crash||arcadeBusy.crash||arcadeGames.crash?.active)return;arcadeRequest('crash','start',{stake:cents(wager('crash')),itemIds:[...crashItems]});return;}
   if(crashRound?.active)return;
   const stake=wager('crash');
   if(!debit(stake)){msg('crash','Enter a valid coin wager no larger than your wallet.');return;}
@@ -365,8 +372,8 @@ function cashOutCrash(){
   el('crash-round-note').textContent=`Cashout secured at ${round.cashoutMultiplier.toFixed(2)}× for ⛃ ${fmt(round.payout)}. The graph will continue until the crash point is revealed.`;
 }
 function crashMode(){
-  el('crash-body').innerHTML=`<div class="crash-stage" id="crash-stage"><div class="crash-readout"><span>LIVE MULTIPLIER</span><strong id="crash-multiplier">1.00×</strong><small id="crash-payout">Cashout value · ⛃ 0.00</small></div><svg class="crash-graph" id="crash-graph" viewBox="0 0 1200 500" role="img" aria-label="Large exponential multiplier graph with a hidden crash threshold"><defs><linearGradient id="crash-line-gradient" x1="0" x2="1" y1="1" y2="0"><stop offset="0%" stop-color="#e98b32"/><stop offset="100%" stop-color="#fff0ad"/></linearGradient><linearGradient id="crash-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#f6a548" stop-opacity=".24"/><stop offset="100%" stop-color="#f6a548" stop-opacity="0"/></linearGradient></defs><path class="crash-grid-line" d="M72 100H1128 M72 180H1128 M72 260H1128 M72 340H1128 M72 430H1128 M72 100V430 M336 100V430 M600 100V430 M864 100V430 M1128 100V430"/><path id="crash-curve-area" class="crash-curve-area" d="M72 430 L72 430 Z"/><path id="crash-curve-line" class="crash-curve-line" d="M72 430"/><circle id="crash-dot" class="crash-dot" cx="72" cy="430" r="11"/><text class="crash-graph-label" x="74" y="475">TAKE OFF</text><text class="crash-graph-label" x="1126" y="475" text-anchor="end">10.00×</text></svg></div><div class="crash-control-row"><label class="crash-bet-field" for="crash-bet">COIN WAGER<input id="crash-bet" type="number" min="0.01" step="0.01" value="1"></label><div class="crash-actions"><button type="button" class="crash-start-btn" id="crash-start">🚀 LAUNCH</button><button type="button" class="crash-cash-btn" id="crash-cash" disabled>SECURE CASHOUT</button></div></div><p class="crash-odds-note" id="crash-round-note">The crash point is hidden each round from 1.05× to 10.00×. Lower crash points are more common, while the growth tempo varies independently each round.</p>`;
-  el('crash-body').insertAdjacentHTML('beforeend','<details id="crash-account-items" hidden><summary>Optional account item wager</summary><p>Selected items are locked until the round resolves. Cashouts pay the combined stake value in virtual coins.</p><strong id="crash-item-total"></strong><div id="crash-item-list" style="display:grid;gap:6px;max-height:260px;overflow:auto"></div></details>');drawCrashItems();el('crash-start').addEventListener('click',startCrash);
+  el('crash-body').innerHTML=`<div class="crash-stage" id="crash-stage"><div class="crash-readout"><span>LIVE MULTIPLIER</span><strong id="crash-multiplier">1.00×</strong><small id="crash-payout">Cashout value · ⛃ 0.00</small></div><svg class="crash-graph" id="crash-graph" viewBox="0 0 1200 500" role="img" aria-label="Large exponential multiplier graph with a hidden crash threshold"><defs><linearGradient id="crash-line-gradient" x1="0" x2="1" y1="1" y2="0"><stop offset="0%" stop-color="#e98b32"/><stop offset="100%" stop-color="#fff0ad"/></linearGradient><linearGradient id="crash-area-gradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#f6a548" stop-opacity=".24"/><stop offset="100%" stop-color="#f6a548" stop-opacity="0"/></linearGradient></defs><path class="crash-grid-line" d="M72 100H1128 M72 180H1128 M72 260H1128 M72 340H1128 M72 430H1128 M72 100V430 M336 100V430 M600 100V430 M864 100V430 M1128 100V430"/><path id="crash-curve-area" class="crash-curve-area" d="M72 430 L72 430 Z"/><path id="crash-curve-line" class="crash-curve-line" d="M72 430"/><circle id="crash-dot" class="crash-dot" cx="72" cy="430" r="11"/><text class="crash-graph-label" x="74" y="475">TAKE OFF</text><text class="crash-graph-label" x="1126" y="475" text-anchor="end">15.00×</text></svg></div><div class="crash-control-row"><label class="crash-bet-field" for="crash-bet">COIN WAGER<input id="crash-bet" type="number" min="0.01" step="0.01" value="1"></label><div class="crash-actions"><button type="button" class="crash-start-btn" id="crash-start">🚀 LAUNCH</button><button type="button" class="crash-cash-btn" id="crash-cash" disabled>SECURE CASHOUT</button></div></div><p class="crash-odds-note" id="crash-round-note">The crash point is hidden each round from 1.05× to 15.00×. Lower crash points are more common, while the growth tempo varies independently each round.</p>`;
+  el('crash-body').insertAdjacentHTML('beforeend','<details id="crash-account-items" hidden><summary>Optional account item wager</summary><p>Selected items are locked until the round resolves. Cashouts pay the combined stake value in virtual coins.</p><strong id="crash-item-total"></strong><div id="crash-item-list" style="display:grid;gap:6px;max-height:260px;overflow:auto"></div></details>');crashAccountId=arcadeSession()?.record?.id||null;drawCrashItems();el('crash-start').addEventListener('click',startCrash);
   el('crash-cash').addEventListener('click',cashOutCrash);
   crashGraph(null,1,'idle');
   updateCrashReadout(null);
