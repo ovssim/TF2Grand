@@ -43,6 +43,11 @@
     preview: null,
     previewLoading: false,
     walletLoading: false,
+    walletSerial: 0,
+    walletFlight: null,
+    walletStale: true,
+    accountKey: null,
+    optionsFlight: null,
     busy: false,
     selectedIds: new Set(),
     challenges: [],
@@ -298,6 +303,10 @@
     $('cf-refresh-challenges').addEventListener('click', () => refreshChallenges(true));
     const search = $('coinflip-search');
     if (search) search.addEventListener('input', renderServerUI);
+    const manual = createEl('button', 'theme-btn', '↻ REFRESH BACKPACK');
+    manual.type = 'button'; manual.id = 'cf-refresh-backpack';
+    manual.addEventListener('click', () => refreshWallet(true).catch(() => {}));
+    (search?.parentElement || inventoryPanel).appendChild(manual);
     const clear = $('coinflip-clear-btn');
     if (clear) {
       clear.addEventListener('click', (event) => {
@@ -421,17 +430,17 @@
       fragment.appendChild(createEl('div', 'empty-small', 'Sign in to use Coinflip.'));
     } else if (!migrated) {
       fragment.appendChild(createEl('div', 'empty-small', 'Import your profile save before using Coinflip.'));
-    } else if (state.walletLoading) {
+    } else if (state.walletLoading && !state.wallet) {
       fragment.appendChild(createEl('div', 'empty-small', 'Loading your backpack…'));
     } else if (!visible.length) {
       fragment.appendChild(createEl('div', 'empty-small', items.length ? 'No matching items.' : 'No available, unreserved items. Favorites and Pure cannot be wagered.'));
     }
 
-    if (session && migrated && !state.walletLoading) visible.forEach((item) => {
+    if (session && migrated && (!state.walletLoading || state.wallet)) visible.forEach((item) => {
       const selected = state.selectedIds.has(item.id);
       const card = createEl('button', 'duel-inventory-item ' + quality(item) + (selected ? ' selected' : ''));
       card.type = 'button';
-      card.disabled = state.busy;
+      card.disabled = state.busy || state.walletStale;
       card.setAttribute('aria-pressed', String(selected));
       card.appendChild(imageFor(item));
       card.append(createEl('span', 'duel-inventory-name', item.name), createEl('strong', 'duel-inventory-price', '⛃ ' + money(item.price)));
@@ -465,7 +474,7 @@
     const fairness = document.querySelector('#coinflip-section .tiny-fairness');
     if (fairness) fairness.textContent = 'Server-generated 50/50 result';
     const button = $('coinflip-btn');
-    const canUse = Boolean(session && migrated && state.wallet && state.preview && picked.length > 0 && !state.previewLoading && !state.busy && (state.mode !== 'bot' || (state.botQuoteId && state.botRewardPreview && !state.botPreviewLoading)));
+    const canUse = Boolean(session && migrated && state.wallet && !state.walletStale && state.preview && picked.length > 0 && !state.previewLoading && !state.busy && (state.mode !== 'bot' || (state.botQuoteId && state.botRewardPreview && !state.botPreviewLoading)));
     if (button) {
       button.disabled = !canUse;
       button.textContent = state.mode === 'bot' ? '◉ FLIP VS BOT' : '＋ CREATE PLAYER CHALLENGE';
@@ -586,32 +595,91 @@
     }
   }
 
-  async function refreshWallet(showStatus = false) {
-    if (state.walletLoading || (window.TF2GRAND_REVEAL_UNTIL||0)>Date.now()) return state.wallet;
-    state.walletLoading = true;
-    renderServerUI();
-    try {
-      state.wallet = await api('/api/tf2grand/wallet', 'GET');
-      const allowed = new Set(availableItems().map((item) => item.id));
-      state.selectedIds = new Set([...state.selectedIds].filter((id) => allowed.has(id)));
-      state.preview = null;
-      if (state.selectedIds.size) await refreshPreview();
-      if (showStatus) setStatus('Account backpack refreshed from PocketBase.', 'success');
-      return state.wallet;
-    } catch (error) {
-      state.wallet = null;
-      state.selectedIds.clear();
-      state.preview = null;
-      setStatus(error.message, 'error');
-      throw error;
-    } finally {
-      state.walletLoading = false;
-      renderServerUI();
+  function accountKey() {
+    const s = getSession(); return s?.record?.id && s.token ? s.record.id + ':' + s.token : null;
+  }
+  function visibleCoinflip() {
+    const panel = $('coinflip-section');
+    return !document.hidden && !!panel && !panel.hidden && !panel.closest('.grand-page-off,[hidden]');
+  }
+  function inventorySignature(data) {
+    return JSON.stringify((data?.inventory || []).map(i => [i.id,i.name,i.price,i.rarity,i.image,i.favorite,i.reserved,i.paint,i.effect,i.spell,i.sheen,i.killstreak]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+  }
+  function selectionSignature() {
+    return JSON.stringify(selectedItems().map(i => [i.id,Number(i.price)]));
+  }
+  function applyWallet(data) {
+    if (!data || !Array.isArray(data.inventory)) throw Error('Invalid account backpack response');
+    const before = selectionSignature();
+    const changed = !state.wallet || inventorySignature(state.wallet)!==inventorySignature(data) || state.walletStale;
+    state.wallet = data; state.walletStale = false;
+    const allowed = new Set(availableItems().map(i => i.id));
+    state.selectedIds = new Set([...state.selectedIds].filter(id => allowed.has(id)));
+    if (before !== selectionSignature()) {
+      state.previewSerial++; state.preview = null; state.previewLoading = false;
+      clearBotRewardPreview();
+      if (state.selectedIds.size && !state.busy && visibleCoinflip()) refreshPreview();
     }
+    if (changed) { renderServerUI(); renderChallengeList(); }
+    return data;
+  }
+  async function refreshWallet(showStatus = false, settled = false) {
+    const key = accountKey();
+    if (!key || (window.TF2GRAND_REVEAL_UNTIL||0)>Date.now()) return state.wallet;
+    if (!settled && state.walletFlight) return state.walletFlight;
+    if (settled) window.TF2GRAND_PERFORMANCE?.invalidate();
+    const serial = ++state.walletSerial;
+    state.walletLoading = true;
+    if (!state.wallet) renderServerUI();
+    const task = (async () => {
+      try {
+        const data = await api('/api/tf2grand/wallet', 'GET');
+        if (key !== accountKey() || serial !== state.walletSerial) return state.wallet;
+        applyWallet(data);
+        if (showStatus) setStatus('Account backpack refreshed from PocketBase.', 'success');
+        return state.wallet;
+      } catch (error) {
+        if (key === accountKey() && serial === state.walletSerial) {
+          state.walletStale = true;
+          setStatus('Backpack refresh failed: '+error.message+' — use Refresh Backpack to retry.', 'error');
+        }
+        throw error;
+      } finally {
+        if (serial === state.walletSerial) {
+          state.walletFlight = null; state.walletLoading = false; renderServerUI();
+        }
+      }
+    })();
+    state.walletFlight = task;
+    return task;
+  }
+  async function refreshAfterMatch() {
+    const key = accountKey();
+    if (!key) return;
+    const serial = ++state.walletSerial;
+    state.walletFlight=null; state.walletLoading=false;
+    try {
+      const data=await window.TF2GRAND_ECONOMY?.refreshFresh?.();
+      if(key!==accountKey()) return;
+      if(data && serial===state.walletSerial) {applyWallet(data);return;}
+      if(data && serial!==state.walletSerial && !state.walletStale) return;
+    } catch (_) {}
+    try { await refreshWallet(false, true); } catch (_) {}
+  }
+  function onSharedWallet() {
+    if (!accountKey() || accountKey() !== state.accountKey || state.busy || (window.TF2GRAND_REVEAL_UNTIL||0)>Date.now()) return;
+    const data = window.TF2GRAND_ECONOMY?.snapshot();
+    if (!data || !Array.isArray(data.inventory)) return;
+    // Ignore older in-flight Coinflip reads once the shared wallet has arrived.
+    state.walletSerial++; state.walletFlight=null; state.walletLoading=false;
+    applyWallet(data);
   }
 
   async function loadOptions() {
-    state.options = await api('/api/tf2grand/coinflip/options', 'GET');
+    const key = accountKey();
+    const data = await api('/api/tf2grand/coinflip/options', 'GET');
+    if (key !== accountKey()) return;
+    state.options = data;
     const select = $('cf-account-bot-select');
     if (select) {
       select.replaceChildren();
@@ -766,7 +834,7 @@
         const inRange = Boolean(state.preview && matchValue >= minJoinCents && matchValue <= maxJoinCents);
         const accept = createEl('button', 'cta-btn compact cf-challenge-action', inRange ? 'ACCEPT' : 'SELECT 95–105%');
         accept.type = 'button';
-        accept.disabled = state.busy || !inRange || !state.selectedIds.size;
+        accept.disabled = state.busy || state.walletStale || !inRange || !state.selectedIds.size;
         accept.title = inRange
           ? 'Accept with your selected items. Your total is within 95–105% of the creator’s wager.'
           : 'Select items worth between ⛃ ' + moneyFromCents(minJoinCents) + ' and ⛃ ' + moneyFromCents(maxJoinCents) + '.';
@@ -801,12 +869,12 @@
           const session = getSession();
           const won = Boolean(session && (match.winnerId || match.winner) === session.record.id);
           setStatus('Your player match finished: ' + String(match.result || '').toUpperCase() + ' — ' + (won ? 'YOU WON' : 'YOU LOST') + '.', won ? 'success' : 'info');
-          await refreshWallet(false);
+          await refreshAfterMatch();
           } finally { state.busy = false; renderServerUI(); renderChallengeList(); }
         } else if (match.status === 'cancelled' || match.status === 'expired') {
           removeTrackedId(id);
           setStatus('Your Coinflip match was ' + match.status + '. Reserved items have been released.', 'info');
-          await refreshWallet(false);
+          await refreshAfterMatch();
         } else {
           continue;
         }
@@ -833,7 +901,7 @@
       if (match.id) addTrackedId(match.id);
       state.selectedIds.clear();
       state.preview = null;
-      await refreshWallet(false);
+      await refreshAfterMatch();
       await refreshChallenges(false);
       setStatus('Challenge posted. Your selected items are reserved for 2 minutes while another player joins.', 'success');
     } catch (error) {
@@ -851,7 +919,7 @@
     try {
       await api('/api/tf2grand/coinflip/player-challenges/' + encodeURIComponent(id) + '/cancel', 'POST', {});
       removeTrackedId(id);
-      await refreshWallet(false);
+      await refreshAfterMatch();
       await refreshChallenges(false);
       setStatus('Challenge cancelled. Its reserved items are available again.', 'success');
     } catch (error) {
@@ -890,12 +958,12 @@
       if (playerMatch) renderPlayerMatchDetails(playerMatch);
       state.selectedIds.clear();
       state.preview = null;
-      await refreshWallet(false);
+      await refreshAfterMatch();
       await refreshChallenges(false);
       setStatus((response.playerWon ? 'YOU WON' : 'YOU LOST') + ' the player Coinflip. Result: ' + String(response.result || match.result || '').toUpperCase() + '.', response.playerWon ? 'success' : 'info');
     } catch (error) {
       setStatus(error.message, 'error');
-      if (error.status === 410) await refreshWallet(false);
+      if (error.status === 410) await refreshAfterMatch();
     } finally {
       state.busy = false;
       renderServerUI();
@@ -990,7 +1058,7 @@
       if ($('coinflip-bot-count')) $('coinflip-bot-count').textContent = prizeItems.length + ' ITEM' + (prizeItems.length === 1 ? '' : 'S') + (Number(response.rewardCoinsCents || match.botRewardCoinsCents || 0) > 0 ? ' + COINS' : '');
       state.selectedIds.clear();
       state.preview = null;
-      await refreshWallet(false);
+      await refreshAfterMatch();
       setStatus(String(result || '').toUpperCase() + ' — ' + (playerWon ? 'VICTORY! · Item fee ⛃ '+moneyFromCents(match.feeAmountCents||response.feeAmountCents||0) : 'DEFEAT.'), playerWon ? 'success' : 'info');
     } catch (error) {
       setStatus(error.message, 'error');
@@ -1012,6 +1080,7 @@
       setStatus('Import your profile save before playing Coinflip.', 'error');
       return;
     }
+    if (state.walletStale) {setStatus('Refresh your account backpack before playing.', 'error');return;}
     try {
       if (state.mode === 'bot') await playBotMatch();
       else await createPlayerChallenge();
@@ -1021,30 +1090,33 @@
   }
 
   async function loadAccountData() {
-    const session = getSession();
-    if (!session) {
-      state.wallet = null;
-      state.options = null;
-      state.selectedIds.clear();
-      state.preview = null;
-      renderServerUI();
-      setStatus('Sign in to load your backpack.', 'info');
-      return;
+    const session = getSession(), key = accountKey();
+    if (key !== state.accountKey) {
+      state.accountKey = key; state.walletSerial++; state.walletFlight=null; state.walletLoading=false;
+      state.wallet=null; state.walletStale=true; state.options=null; state.optionsFlight=null;
+      state.selectedIds.clear(); state.preview=null; state.previewLoading=false; state.previewSerial++;
+      state.botQuoteId=null; state.botRewardPreview=null; state.botPreviewLoading=false; state.botPreviewSerial++;
+      state.challenges=[]; renderServerUI();
     }
-    if (!session.record || !session.record.legacyMigrationComplete) {
-      state.wallet = null;
-      renderServerUI();
-      setStatus('Import your previous profile save before using Coinflip.', 'info');
-      return;
-    }
+    if (state.busy) return;
+    if (!session) { setStatus('Sign in to load your backpack.', 'info'); return; }
+    if (!session.record?.legacyMigrationComplete) { setStatus('Import your previous profile save before using Coinflip.', 'info'); return; }
     try {
-      await loadOptions();
-      await refreshWallet(false);
-      await refreshChallenges(false);
-      setStatus('Connected to your inventory.', 'success');
-    } catch (error) {
-      setStatus(error.message, 'error');
-    }
+      if (!state.options) {
+        if (!state.optionsFlight) state.optionsFlight=loadOptions().finally(()=>{if(key===accountKey())state.optionsFlight=null;});
+        await state.optionsFlight;
+      }
+      if (key !== accountKey()) return;
+      if (visibleCoinflip() || !state.wallet) await refreshWallet(false);
+      if (key !== accountKey()) return;
+      if (state.mode === 'player' && visibleCoinflip()) await refreshChallenges(false);
+    } catch (error) { if(key===accountKey())setStatus(error.message, 'error'); }
+  }
+  function refreshOnVisit() {
+    if (!getSession() || !visibleCoinflip() || state.busy) return;
+    refreshWallet(false).then(()=>{
+      if (state.selectedIds.size && !state.preview && !state.previewLoading && !state.walletStale) refreshPreview();
+    }).catch(()=>{});
   }
 
   function init() {
@@ -1059,13 +1131,16 @@
     setChoice('heads');
     loadAccountData();
     window.addEventListener('tf2grand:accountchange', loadAccountData);
+    window.addEventListener('tf2grand:walletchange', onSharedWallet);
+    window.addEventListener('hashchange', () => requestAnimationFrame(refreshOnVisit));
+    document.addEventListener('click', e=>{if(e.target.closest?.('[data-game-tab="coinflip"]')) requestAnimationFrame(refreshOnVisit);});
     window.addEventListener('focus', () => {
       if (state.mode === 'player' || state.trackedIds.length) refreshChallenges(false);
-      if (getSession()) refreshWallet(false).catch(() => {});
+      refreshOnVisit();
     });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && getSession()) {
-        refreshWallet(false).catch(() => {});
+        refreshOnVisit();
         refreshChallenges(false);
       }
     });
