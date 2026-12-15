@@ -117,7 +117,7 @@
       var image = el('img', ''); image.src = source; image.alt = ''; image.loading = 'eager'; image.onerror=function(){image.replaceWith(el('span','trade-item-fallback','▧'));}; imageWrap.appendChild(image);
     } else imageWrap.appendChild(el('span', 'trade-item-fallback', '▧'));
     var details = el('span', 'trade-item-details');
-    details.appendChild(el('strong', 'trade-item-name', item.name || 'Unknown item'));
+    details.appendChild(el('strong', 'trade-item-name', (item.customName?'"'+item.customName+'"':item.name) || 'Unknown item'));
     details.appendChild(el('span', 'trade-item-value', '⛃ ' + money(item.price)));
     button.appendChild(imageWrap); button.appendChild(details);
     if (selected) button.appendChild(el('span', 'trade-item-check', '✓'));
@@ -205,7 +205,7 @@
     var wrap = el('div', 'trade-summary-items');
     (Array.isArray(items) ? items : []).slice(0, 8).forEach(function (item) {
       var row = el('div', 'trade-summary-item');
-      row.appendChild(el('span', 'trade-summary-name', item.name || 'Unknown item'));
+      row.appendChild(el('span', 'trade-summary-name', (item.customName?'"'+item.customName+'"':item.name) || 'Unknown item'));
       row.appendChild(el('span', 'trade-summary-price', '⛃ ' + money(item.price)));
       wrap.appendChild(row);
     });

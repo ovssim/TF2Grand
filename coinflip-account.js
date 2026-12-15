@@ -222,7 +222,7 @@
     }
     const details = createEl('div', 'cf-challenge-item-details');
     details.append(
-      createEl('strong', 'cf-challenge-item-name', item && item.name || 'Unknown item'),
+      createEl('strong', 'cf-challenge-item-name', item && (item.customName?'"'+item.customName+'"':item.name) || 'Unknown item'),
       createEl('span', 'cf-challenge-item-price', '⛃ ' + money(item && item.price || 0))
     );
     card.appendChild(details);
@@ -367,7 +367,7 @@
   function renderMiniCard(item) {
     const card = createEl('div', 'duel-stake-item ' + quality(item));
     card.appendChild(imageFor(item));
-    card.append(createEl('div', 'duel-stake-name', item.name || 'Unknown item'));
+    card.append(createEl('div', 'duel-stake-name', (item.customName?'"'+item.customName+'"':item.name) || 'Unknown item'));
     card.append(createEl('strong', 'duel-stake-price', '⛃ ' + money(item.price)));
     return card;
   }
@@ -443,7 +443,7 @@
       card.disabled = state.busy || state.walletStale;
       card.setAttribute('aria-pressed', String(selected));
       card.appendChild(imageFor(item));
-      card.append(createEl('span', 'duel-inventory-name', item.name), createEl('strong', 'duel-inventory-price', '⛃ ' + money(item.price)));
+      card.append(createEl('span', 'duel-inventory-name', item.customName?'"'+item.customName+'"':item.name), createEl('strong', 'duel-inventory-price', '⛃ ' + money(item.price)));
       card.appendChild(createEl('span', 'duel-inventory-check', selected ? '✓' : '+'));
       card.addEventListener('click', () => toggleItem(item.id));
       fragment.appendChild(card);
@@ -603,7 +603,7 @@
     return !document.hidden && !!panel && !panel.hidden && !panel.closest('.grand-page-off,[hidden]');
   }
   function inventorySignature(data) {
-    return JSON.stringify((data?.inventory || []).map(i => [i.id,i.name,i.price,i.rarity,i.image,i.favorite,i.reserved,i.paint,i.effect,i.spell,i.sheen,i.killstreak]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+    return JSON.stringify((data?.inventory || []).map(i => [i.id,i.name,i.customName,i.price,i.rarity,i.image,i.favorite,i.reserved,i.paint,i.effect,i.spell,i.sheen,i.killstreak]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
   }
   function selectionSignature() {
     return JSON.stringify(selectedItems().map(i => [i.id,Number(i.price)]));
