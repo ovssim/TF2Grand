@@ -1,26 +1,85 @@
-.smissmas-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:12px;color:var(--muted)}
-#smissmas-toggle{background:transparent;color:var(--muted);border:1px solid var(--panel-edge);border-radius:20px;padding:5px 11px;font:inherit;white-space:nowrap}
-.smissmas-lights,#smissmas-snow{display:none}
-html.smissmas{--bg:#1e1917;--bg-2:#251e1b;--panel:#302824;--panel-2:#382e28;--panel-edge:#59483d;--text:#f4e9d8;--muted:#c2b2a2;--faint:#9c8b7c;--hot:#efc17b;--hot-2:#c89253;--cyan:#a6cfbc;--red:#cf7770;--shadow:0 12px 36px #100a0840;--radius:16px}
-.smissmas body{background:radial-gradient(ellipse at 80% 0%,#493526 0%,transparent 48%),radial-gradient(ellipse at 0% 35%,#253b32 0%,transparent 38%),#1e1917}
-.smissmas .site-backdrop{background:none}
-.smissmas .site-header{background:#251e1bed;border-color:#65503d}
-.smissmas .smissmas-banner{color:#efc17b}
-.smissmas .smissmas-lights{display:block;height:12px;background:linear-gradient(#62513d,#62513d) center top/100% 1px no-repeat;position:relative;overflow:hidden;white-space:nowrap;text-align:center;pointer-events:none}
-.smissmas-lights i{display:inline-block;width:7px;height:9px;margin:0 13px;border-radius:2px 2px 50% 50%;background:var(--bulb);box-shadow:0 0 9px var(--bulb);vertical-align:top}
-.smissmas .brand-wordmark>span{color:#efc17b}.smissmas .brand-wordmark small:after{content:' • ❄';color:#efc17b}
-.smissmas .panel,.smissmas #case-section,.smissmas #games-section .game-mode-panel{background:linear-gradient(145deg,#342a24,#241e1b);border-color:#59483d;box-shadow:var(--shadow)}
-.smissmas :is(.mode-switcher,.reward-summary,.reward-milestone,.coinflip-combatant,.bot-combatant,.arena-fighter,.arena-bot,.arena-combat-center,.champion-wager-box,.champion-preview,.ex-player-tile){background:linear-gradient(145deg,#3a3029,#27211e);border-color:#59483d}
-.smissmas :is(.nav-links a:hover,.nav-links a.active,.mode-tab.active){background:#345447;color:#f4e9d8;border-color:#709481;box-shadow:inset 0 -2px #a6cfbc}
-.smissmas .mode-tab{color:#d4c6b7}.smissmas .mode-tab:hover{background:#44392f}
-.smissmas :is(.cta-btn,.primary-link){background:linear-gradient(110deg,#f1ce91,#d9a35e);border-color:#f4d7a5;color:#302219;box-shadow:0 3px 0 #91633d,0 5px 18px #eac17b20}
-.smissmas :is(.cta-btn,.primary-link):hover{box-shadow:0 4px 0 #91633d,0 8px 20px #eac17b35}
-.smissmas :is(.theme-btn,.secondary-link,.ex-btn:not(.red):not(.red-crown):not(.gold),.ex-tile:not(.good):not(.bad)){background:#3d342c;border-color:#6b5847;color:#f4e9d8;border-radius:9px}
-.smissmas :is(.site-input,.site-select,.ex-panel input,.ex-panel select){background:#211c19;border-color:#6b5847;color:#f4e9d8}
-.smissmas :is(.section-counter,.game-tag){background:#34544750;border-color:#587361;color:#c3d9c8}
-.smissmas .intro-copy:after{border-color:#efc17b25;box-shadow:0 0 60px #efc17b0a}
-.smissmas .site-footer{border-color:#59483d;background:#211b18}
-.smissmas #smissmas-snow{display:block;position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
+/* TF2GRAND 5H.2 — visual themes only. Load after all other stylesheets. */
+:root {
+  --bg:#101217; --bg-2:#161920; --panel:#1a1e26; --panel-2:#222731;
+  --panel-edge:#343b48; --text:#eef1f6; --muted:#a9b2c2; --faint:#8290a3;
+  --hot:#f0b66e; --hot-2:#cb8646; --cyan:#8cc8d5; --red:#ef8187;
+  --dash-bg:var(--bg); --dash-panel:var(--panel); --dash-border:var(--panel-edge);
+  --tg-gold:var(--hot); --tg-edge:var(--panel-edge); --tg-button-top:#272d37;
+  --tg-button-bottom:#20252e; --tg-button-text:var(--text); --tg-focus:var(--hot);
+  --tg-radius:8px; --radius:12px; --shadow:0 6px 22px #0003;
+  --theme-header:#14171e; --theme-field:#11151c; --theme-active:#302a23;
+  --theme-active-edge:#886444; --theme-active-text:#f6c98c;
+  --theme-surface:linear-gradient(145deg,#1e222a,#181c23);
+  --theme-hero:linear-gradient(115deg,#232a35,#171b23 68%);
+  --theme-accent-button:linear-gradient(180deg,#f6c18a,#e5a356);
+  --theme-bg:radial-gradient(ellipse at 88% 0%,#252b39 0%,transparent 48%),#101217;
+}
+html.smissmas {
+  --bg:#1c1917; --bg-2:#24211d; --panel:#292b25; --panel-2:#34382e;
+  --panel-edge:#655744; --text:#f6ebd8; --muted:#d0bdab; --faint:#b09a85;
+  --hot:#f3ca85; --hot-2:#ce9958; --cyan:#b4d4b7; --red:#ed9690;
+  --dash-bg:var(--bg); --dash-panel:var(--panel); --dash-border:var(--panel-edge);
+  --tg-gold:var(--hot); --tg-edge:var(--panel-edge); --tg-button-top:#3c4033;
+  --tg-button-bottom:#2d342a; --tg-button-text:var(--text); --tg-focus:#f8d9a4;
+  --tg-radius:11px; --radius:15px; --shadow:0 8px 28px #120d0870;
+  --theme-header:#26382d; --theme-field:#221f1b; --theme-active:#3c5743;
+  --theme-active-edge:#90a67c; --theme-active-text:#fff1d3;
+  --theme-surface:linear-gradient(145deg,#36372c,#28251f);
+  --theme-hero:radial-gradient(ellipse at 84% 12%,#62402b55,transparent 58%),linear-gradient(115deg,#344d38,#242d25 70%);
+  --theme-accent-button:linear-gradient(180deg,#f8dca3,#dca55f);
+  --theme-bg:radial-gradient(ellipse at 95% 5%,#68452d70,transparent 52%),radial-gradient(ellipse at 4% 35%,#34543c90,transparent 60%),#1c1917;
+}
+/* The earlier dashboard and polish sheets use !important for these surfaces. */
+html body{background:var(--theme-bg)!important;color:var(--text);}
+html body .site-header{background:var(--theme-header)!important;border-color:var(--panel-edge);}
+html body .grand-sidebar{background:var(--theme-surface);border-color:var(--panel-edge);border-radius:var(--radius);}
+html body .grand-sidebar a{color:var(--muted)}
+html body .grand-sidebar a:is(.current,:hover){background:var(--theme-active);border-color:var(--theme-active-edge);color:var(--theme-active-text)}
+html body :is(.panel,#case-section,#games-section .game-mode-panel,.grand-case-backpack,.grand-reward-reel-panel,.trade-panel-card,.trade-detail-panel,.p5d-banner,.p5d-hero,.grand-auth-dialog,.gm-details,.gm-dialog,.gm-stat,#grand-staff-dialog){background:var(--theme-surface);border-color:var(--panel-edge);border-radius:var(--radius);color:var(--text);box-shadow:var(--shadow)}
+html body #grand-staff-dialog{background:var(--theme-surface)!important;color:var(--text)!important;border-color:var(--panel-edge)!important}
+html body :is(.reward-summary,.reward-milestone,.coinflip-combatant,.bot-combatant,.arena-fighter,.arena-bot,.arena-combat-center,.champion-wager-box,.champion-preview,.ex-player-tile,.mode-switcher,.gm-filters,.gm-staff-pre){background:var(--panel);border-color:var(--panel-edge);color:var(--text)}
+html body :is(.site-input,.site-select,.gm-filters input,.gm-filters select,.gm-dialog input,.grand-home-settings select){background:var(--theme-field);border-color:var(--panel-edge);color:var(--text);border-radius:var(--tg-radius)}
+html body :is(.theme-btn.secondary,.secondary-link){background:var(--panel-2);color:var(--text);border-color:var(--panel-edge)}
+html body :is(.cta-btn,.primary-link){background:var(--theme-accent-button);border-color:var(--hot);color:#251b13;box-shadow:0 2px 8px #0004;border-radius:var(--tg-radius)}
+/* Keep mode-specific button colors and gameplay state colors. */
+html body .game-mode-panel .cta-btn{background:linear-gradient(180deg,color-mix(in srgb,var(--mode-accent,var(--hot)) 72%,#fff),var(--mode-accent,var(--hot)));border-color:color-mix(in srgb,var(--mode-accent,var(--hot)) 65%,white);color:#151217}
+html body :is(.section-counter,.game-tag){border-color:var(--panel-edge);color:var(--muted);background:var(--panel-2)}
+html body :is(.gm-sub,.gm-head small,.gm-stat small,.panel-footnote,.grand-case-backpack-footnote,.grand-case-backpack-heading p){color:var(--muted)}
+html body :is(.gm-price,.gm-stat strong){color:var(--hot)}
+html body .grand-market{--gm-bg:var(--bg);--gm-card:var(--panel);--gm-gold:var(--hot);color:var(--text)}
+html body .gm-card{background:radial-gradient(ellipse at 50% 80%,color-mix(in srgb,var(--rarity) 23%,transparent),transparent 75%),var(--panel);color:var(--text);border-color:var(--panel-edge)}
+html body .gm-card:is(:hover,:focus-visible){border-color:var(--rarity)}
+html body .site-footer{background:var(--theme-header);border-color:var(--panel-edge)}
+html body .intro-copy{background:var(--theme-hero);border:1px solid var(--panel-edge);border-radius:var(--radius);padding:clamp(16px,2.6vw,32px);overflow:hidden}
+html body .intro-copy:after{border-color:color-mix(in srgb,var(--hot) 20%,transparent);box-shadow:none}
+html body .intro-copy>p{color:var(--muted)}
+html body .grand-tf-pattern{animation:none;opacity:.075}
+.smissmas-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:12px;color:var(--muted);min-height:44px}
+#smissmas-toggle{background:var(--panel-2);color:var(--text);border:1px solid var(--panel-edge);border-radius:999px;padding:8px 13px;font:600 12px/1.4 var(--font-ui,system-ui);white-space:nowrap}
+#smissmas-toggle:hover{border-color:var(--hot)}
+#smissmas-toggle:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+html:not(.smissmas) :is(.smissmas-lights,#smissmas-snow){display:none!important}
+html.smissmas body .smissmas-banner{color:var(--hot)}
+html.smissmas body .brand-wordmark>span{color:var(--hot)}
+html.smissmas body .brand-wordmark small:after{content:' · ❄';color:var(--hot)}
+html.smissmas body .site-header{border-bottom:1px solid #a98a58}
+html.smissmas body .grand-sidebar{background:linear-gradient(155deg,#344a37,#26342a 60%,#2b2520)}
+html.smissmas body :is(.nav-links a.active,.nav-links a:hover,.mode-tab.active){background:var(--theme-active);color:var(--theme-active-text);border-color:var(--theme-active-edge)}
+html.smissmas body .intro-copy{border-color:#8b7751;box-shadow:inset 0 0 40px #c8954410,0 8px 25px #0003}
+html.smissmas body .intro-copy:after{content:'❄';font:120px/1 system-ui;color:#f4e7c21c;width:auto;height:auto;border:0;right:12px;top:12px}
+html.smissmas body .home-header h2{color:#f6dfb2}
+html.smissmas body .grand-tf-pattern{opacity:.055}
+html.smissmas body .smissmas-lights{display:block;height:15px;background:linear-gradient(#8a7953,#8a7953) center 2px/100% 1px no-repeat;position:relative;overflow:hidden;white-space:nowrap;text-align:center;pointer-events:none}
+.smissmas-lights i{display:inline-block;width:7px;height:10px;margin:0 12px;border-radius:2px 2px 55% 55%;background:var(--bulb);box-shadow:0 0 10px var(--bulb);vertical-align:top}
+html.smissmas body #smissmas-snow{display:block;position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
 #smissmas-snow span{position:absolute;top:-15px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff5df;opacity:var(--o);animation:smissmas-fall var(--d) linear var(--delay) infinite}
 @keyframes smissmas-fall{to{transform:translate3d(35px,calc(100vh + 30px),0)}}
-@media(prefers-reduced-motion:reduce){#smissmas-snow{display:none!important}}
+/* Performance preference keeps its existing effect. */
+html.smissmas.grand-performance #smissmas-snow,html.smissmas.grand-performance .smissmas-lights,html.smissmas .grand-performance #smissmas-snow,html.smissmas .grand-performance .smissmas-lights{display:none!important}
+@media(prefers-reduced-motion:reduce){html.smissmas body #smissmas-snow{display:none!important}}
+@media(max-width:600px){.smissmas-banner{flex-wrap:wrap}html body .intro-copy{padding:16px}html.smissmas body .intro-copy:after{font-size:76px}}
+/* Dashboard tile accents remain identifiable in both themes. */
+html body .home-tiles a{background:linear-gradient(135deg,var(--panel),color-mix(in srgb,var(--tile,#b68953) 46%,var(--panel)));border-color:var(--panel-edge);border-radius:var(--radius)}
+html body .home-tiles a:hover{border-color:var(--hot)}
+html.smissmas body .home-tiles a{background:radial-gradient(ellipse at 85% 8%,#eec37e22,transparent 55%),linear-gradient(135deg,#304236,color-mix(in srgb,var(--tile,#b68953) 26%,#382c25));border-color:#746044}
+html body .home-header button{background:var(--panel-2);border-color:var(--panel-edge);color:var(--text)}
